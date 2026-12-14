@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mon suivi financier</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{--bg:#0b0f19;--card:#141b2d;--line:#2a3550;--txt:#eef1f7;--mut:#94a3b8;--acc:#38bdf8;--up:#34d399;--down:#fb7185;--warn:#fbbf24}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+  main{max-width:1100px;margin:auto;padding:16px}
+  h1{font-size:22px;margin:8px 0}
+  h2{font-size:17px;margin:0 0 10px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;min-width:0}
+  .mut{color:var(--mut);font-size:12px}
+  .up{color:var(--up)} .down{color:var(--down)}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;white-space:nowrap}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th{color:var(--mut);font-size:11px;text-transform:uppercase}
+  th:first-child,td:first-child{text-align:left}
+  input,select,button{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit}
+  input[type=number]{width:100px;text-align:right}
+  button{cursor:pointer} button:hover{border-color:var(--acc)} button:disabled{opacity:.4;cursor:default}
+  button.on{background:var(--acc);color:#08111f;border-color:var(--acc)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+  .card b{display:block;font-size:20px}
+  .chart{position:relative;height:300px}
+  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+  .two>div{min-width:0}
+  #status{border-left:4px solid var(--warn);padding:8px 12px;background:var(--card);margin-bottom:16px;border-radius:6px;white-space:pre-line}
+  #status.ok{border-color:var(--up)}
+</style>
+</head>
+<body>
+<main>
+<h1>Mon suivi financier</h1>
+<div id="status">Chargement des cours…</div>
+
+<section>
+  <h2>Patrimoine global</h2>
+  <div class="cards" id="wealthCards"></div>
+  <div class="chart" style="height:230px"><canvas id="cWealth"></canvas></div>
+</section>
+
+<section>
+  <h2>PEA</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>ETF</th><th>Cible %</th><th>Parts</th><th>PRU €</th><th>Cours €</th><th>Source</th><th>Valeur</th><th>+/- value</th><th>Poids réel</th></tr></thead>
+    <tbody id="pea"></tbody>
+  </table></div>
+  <p class="mut">Un cours saisi à la main reste utilisé jusqu'à ce que tu vides la case. Somme des cibles : <span id="sumTarget"></span></p>
+</section>
+
+<section>
+  <h2>Prochain versement (achats uniquement)</h2>
+  <div class="row">
+    <label>Montant € <input type="number" id="budget" min="0" step="50"></label>
+    <label><input type="checkbox" id="dip"> Renforcer les ETF éloignés de leur plus haut</label>
+  </div>
+  <div class="scroll"><table>
+    <thead><tr><th>ETF</th><th>Sous son plus haut</th><th>Parts à acheter</th><th>Montant</th></tr></thead>
+    <tbody id="orders"></tbody>
+  </table></div>
+  <div class="row" style="margin-top:10px">
+    <span id="rest" class="mut"></span>
+    <button id="apply">J'ai passé ces ordres : mettre à jour parts et PRU</button>
+    <button id="undo">Annuler</button>
+  </div>
+  <p class="mut">Hors frais de courtage. Le PRU est calculé avec le cours affiché : corrige-le avec le prix réellement payé.</p>
+</section>
+
+<section>
+  <h2>Simulateur</h2>
+  <div class="row">
+    <label>Capital de départ € <input type="number" id="sStart" min="0" step="500" placeholder="PEA actuel"></label>
+    <label>Versement mensuel € <input type="number" id="sMonthly" min="0" step="50"></label>
+    <label>Durée (ans) <input type="number" id="sYears" min="1" max="50"></label>
+    <label>Rendement annuel % <input type="number" id="sRate" min="-10" max="20" step="0.5"></label>
+  </div>
+  <div class="cards" id="simCards"></div>
+  <div class="chart"><canvas id="cSim"></canvas></div>
+  <p class="mut">Scénarios : ton rendement, et le même à −3 et +3 points. Ce sont des hypothèses, pas des prévisions. Avant impôts, frais et inflation.</p>
+</section>
+
+<section>
+  <h2>Assurance vie</h2>
+  <div>
+    <div class="scroll"><table>
+      <thead><tr><th>Support</th><th>Type</th><th>Versé €</th><th>Valeur €</th><th></th></tr></thead>
+      <tbody id="av"></tbody>
+    </table><button id="addAv" style="margin-top:8px">+ Ajouter un support</button></div>
+    <div class="chart" style="height:220px"><canvas id="cAv"></canvas></div>
+  </div>
+</section>
+
+<section>
+  <h2>Livrets</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Livret</th><th>Solde €</th><th>Taux %</th><th>Intérêts / an (estim.)</th><th></th></tr></thead>
+    <tbody id="liv"></tbody>
+  </table></div>
+  <button id="addLiv" style="margin-top:8px">+ Ajouter un livret</button>
+</section>
+
+<section>
+  <h2>Or et argent, au gramme en euros</h2>
+  <div class="cards" id="metalCards"></div>
+  <div class="row" data-periods="metals"></div>
+  <div class="two">
+    <div><b>Or €/g</b><div class="chart" style="height:240px"><canvas id="cGold"></canvas></div></div>
+    <div><b>Argent €/g</b><div class="chart" style="height:240px"><canvas id="cSilver"></canvas></div></div>
+  </div>
+  <p class="mut">Cours des contrats à terme (proche du comptant), hors prime des pièces et lingots. 1 once troy = 31,1035 g.</p>
+</section>
+
+<section>
+  <h2>Comparer les ETF et les indices</h2>
+  <div class="row" data-periods="compare"></div>
+  <div class="chart"><canvas id="cCompare"></canvas></div>
+  <div class="scroll"><table>
+    <thead><tr><th>Série</th><th>Depuis</th><th>Performance</th><th>Par an</th><th>Volatilité</th><th>Pire baisse</th></tr></thead>
+    <tbody id="stats"></tbody>
+  </table></div>
+  <p class="mut">Base 100 à la première date commune aux séries affichées. Les indices sont hors dividendes et dans leur devise (dollars) : ne les compare pas directement aux ETF en euros.</p>
+</section>
+
+<section>
+  <h2>Mes données et mon Google Sheet</h2>
+  <div class="row">
+    <input id="sheet" style="flex:1;min-width:220px" placeholder="Lien CSV publié : https://docs.google.com/…/pub?output=csv">
+    <button id="saveSheet">Enregistrer et lire</button>
+  </div>
+  <pre id="diag" class="mut" style="white-space:pre-wrap"></pre>
+  <div class="row">
+    <button id="export">Exporter mes données</button>
+    <label>Importer une sauvegarde <input type="file" id="import" accept=".json"></label>
+  </div>
+  <p class="mut">Tes montants restent dans ce navigateur. Exporte une sauvegarde de temps en temps et ne la mets jamais sur GitHub.</p>
+</section>
+</main>
+
+<script>
+const ETFS = [
+  {id:'DCAM', name:'MSCI World', target:60, color:'#a78bfa'},
+  {id:'PSP5', name:'S&P 500', target:15, color:'#34d399'},
+  {id:'PUST', name:'Nasdaq-100', target:10, color:'#38bdf8'},
+  {id:'ETZ', name:'STOXX 600', target:10, color:'#fbbf24'},
+  {id:'PAEEM', name:'Émergents', target:5, color:'#f472b6'}
+];
+const INDICES = [
+  {id:'SP500', name:'Indice S&P 500 ($)', color:'#cbd5e1'},
+  {id:'NDX', name:'Indice Nasdaq-100 ($)', color:'#fb923c'}
+];
+const OZ = 31.1034768, KEY = 'suivi_financier_v1';
+const $ = id => document.getElementById(id);
+const fmt = (v,d=2) => Number.isFinite(v) ? v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
+const eur = (v,d=2) => Number.isFinite(v) ? fmt(v,d)+' €' : '—';
+const pct = (v,d=1) => Number.isFinite(v) ? (v>0?'+':'')+fmt(v,d)+' %' : '—';
+const cls = v => v>0.005?'up':v<-0.005?'down':'';
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => Math.max(0, parseFloat(v)||0);
+
+/* ---------- Sauvegarde ---------- */
+function defaults(){
+  const pea = {}; ETFS.forEach(e => pea[e.id] = {target:e.target, shares:0, pru:0, manual:null});
+  return {pea, budget:500, dip:false, sheet:'', sim:{start:'', monthly:200, years:15, rate:6},
+    av:[{name:'Fonds euros',type:'Fonds euros',paid:0,value:0},{name:'Unités de compte',type:'Unités de compte',paid:0,value:0}],
+    liv:[{name:'Livret A',value:0,rate:1.7},{name:'LDDS',value:0,rate:1.7}], undo:null};
+}
+// Reprend les saisies de l'ancienne version du site (même adresse, même navigateur)
+function migrate(s){
+  try{
+    const old = JSON.parse(localStorage.getItem('pea_user_portfolio_prefs_v5'));
+    ETFS.forEach(e => { const o = old?.portfolio?.[e.id]; if(o) Object.assign(s.pea[e.id],{target:num(o.target),shares:num(o.shares),pru:num(o.pru)}); });
+    const w = JSON.parse(localStorage.getItem('pea_global_wealth_v1'));
+    if(w){ s.av = [{name:'Assurance vie',type:'Autre',paid:num(w.avInvested),value:num(w.avValue)}]; s.liv[0].value = num(w.livretValue); }
+  }catch(e){}
+  return s;
+}
+// N'accepte que des valeurs du bon type (sauvegarde importée ou abîmée)
+function clean(raw){
+  const s = defaults(); if(!raw || typeof raw!=='object') return s;
+  ETFS.forEach(e => { const r = raw.pea?.[e.id]; if(r) s.pea[e.id] = {target:num(r.target),shares:num(r.shares),pru:num(r.pru),manual:num(r.manual)||null}; });
+  s.budget = num(raw.budget); s.dip = !!raw.dip; s.sheet = String(raw.sheet||'');
+  if(raw.sim) s.sim = {start:raw.sim.start===''?'':num(raw.sim.start), monthly:num(raw.sim.monthly), years:Math.min(50,Math.max(1,Math.round(num(raw.sim.years)))), rate:parseFloat(raw.sim.rate)||0};
+  if(Array.isArray(raw.av)) s.av = raw.av.map(r=>({name:String(r.name||''),type:String(r.type||'Autre'),paid:num(r.paid),value:num(r.value)}));
+  if(Array.isArray(raw.liv)) s.liv = raw.liv.map(r=>({name:String(r.name||''),value:num(r.value),rate:num(r.rate)}));
+  return s;
+}
+function load(){
+  try{ const raw = localStorage.getItem(KEY); return raw ? clean(JSON.parse(raw)) : migrate(defaults()); }
+  catch(e){ return defaults(); }
+}
+let S = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert("Impossible d'enregistrer dans ce navigateur. Exporte tes données."); } }
+
+/* ---------- Cours ---------- */
+let DATA = {updated:null, series:{}}, SHEET = {};
+
+function parseNumber(str){
+  let s = String(str??'').replace(/[\s  €$]/g,'');
+  if(!/^-?\d[\d.,]*$/.test(s)) return NaN;
+  const c = s.lastIndexOf(','), p = s.lastIndexOf('.');
+  if(c > p) s = s.replace(/\./g,'').replace(',','.');   // 1.234,56 ou 6,12
+  else s = s.replace(/,/g,'');                          // 1,234.56 ou 6.12
+  const n = Number(s); return n > 0 ? n : NaN;
+}
+function parseCsv(text){
+  const rows=[[]]; let cell='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(quoted){ if(ch==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else quoted=false; } else cell+=ch; }
+    else if(ch==='"') quoted=true;
+    else if(ch===','){ rows.at(-1).push(cell); cell=''; }
+    else if(ch==='\n'){ rows.at(-1).push(cell); cell=''; rows.push([]); }
+    else if(ch!=='\r') cell+=ch;
+  }
+  rows.at(-1).push(cell); return rows;
+}
+const ALIASES = {GOLD:'OR', XAU:'OR', XAUUSD:'OR', SILVER:'ARGENT', XAG:'ARGENT', XAGUSD:'ARGENT', 'EUR/USD':'EURUSD'};
+function readPrices(rows){
+  const known = new Set([...ETFS.map(e=>e.id),'OR','ARGENT','EURUSD']), out = {};
+  rows.forEach(r => {
+    for(let i=0;i<r.length;i++){
+      let k = r[i].trim().toUpperCase().replace(/^(EPA:|CURRENCY:)/,'').replace(/\.PA$/,'');
+      k = ALIASES[k]||k;
+      if(!known.has(k)) continue;
+      const v = r.slice(i+1).map(parseNumber).find(Number.isFinite);
+      if(v){ out[k]=v; break; }
+    }
+  });
+  return out;
+}
+async function readSheet(){
+  SHEET = {};
+  if(!S.sheet){ $('diag').textContent = 'Aucun Google Sheet configuré (facultatif).'; return null; }
+  try{
+    const res = await fetch(S.sheet,{cache:'no-store'});
+    if(!res.ok) throw new Error('réponse '+res.status);
+    const text = await res.text();
+    if(/^\s*</.test(text)) throw new Error("ce lien renvoie une page web, pas un CSV (utilise « Publier sur le Web » au format CSV)");
+    SHEET = readPrices(parseCsv(text));
+    const found = Object.entries(SHEET).map(([k,v])=>`${k} = ${v.toLocaleString('fr-FR',{maximumFractionDigits:4})}`);
+    $('diag').textContent = found.length ? 'Lu dans ton Sheet :\n'+found.join('\n') : 'Sheet lu, mais aucun nom reconnu (DCAM, PSP5, PUST, ETZ, PAEEM, OR, ARGENT, EURUSD).';
+    return found.length ? null : 'Google Sheet : aucun cours reconnu.';
+  }catch(e){ $('diag').textContent = 'Lecture impossible : '+e.message; return 'Google Sheet illisible : '+e.message; }
+}
+const series = id => DATA.series[id] || [];
+const lastPoint = id => series(id).at(-1);
+function price(id){
+  const m = S.pea[id].manual;
+  if(m) return {v:m, src:'manuel'};
+  if(SHEET[id]) return {v:SHEET[id], src:'Sheet'};
+  const p = lastPoint(id);
+  return p ? {v:p[1], src:p[0].split('-').reverse().join('/')} : {v:NaN, src:'aucun'};
+}
+function drawdown(id){
+  const s = series(id), p = price(id).v;
+  if(!s.length || !Number.isFinite(p)) return NaN;
+  const top = Math.max(p, ...s.map(x=>x[1]));
+  return (p/top-1)*100;
+}
+
+/* ---------- Graphiques ---------- */
+const charts = {};
+function chart(id, type, data, extra={}){
+  if(!window.Chart) return;
+  charts[id]?.destroy();
+  charts[id] = new Chart($(id), {type, data, options:{responsive:true, maintainAspectRatio:false, animation:false,
+    interaction:{mode:type==='line'?'index':'nearest', intersect:type!=='line'},
+    plugins:{legend:{labels:{color:'#cbd5e1'}}},
+    scales: type==='line' ? {x:{ticks:{color:'#94a3b8',maxTicksLimit:8},grid:{color:'#2a355055'}}, y:{ticks:{color:'#94a3b8'},grid:{color:'#2a355055'}}} : {}, ...extra}});
+}
+const line = (label,data,color) => ({label,data,borderColor:color,backgroundColor:color,borderWidth:2,pointRadius:0});
+const donut = (id, labels, values) => chart(id,'doughnut',{labels, datasets:[{data:values, backgroundColor:['#38bdf8','#c084fc','#34d399','#fbbf24','#f472b6','#fb923c','#94a3b8'], borderColor:'#141b2d'}]});
+const card = (label,value,sub='',c='') => `<div class="card"><span class="mut">${label}</span><b class="${c}">${value}</b><span class="mut">${sub}</span></div>`;
+
+/* ---------- PEA ---------- */
+function peaTotals(){
+  let value=0, paid=0, missing=false;
+  ETFS.forEach(e => { const r=S.pea[e.id], p=price(e.id).v; if(!r.shares) return;
+    if(!Number.isFinite(p)){ missing=true; return; }
+    value+=r.shares*p; paid+=r.shares*r.pru; });
+  return {value,paid,missing};
+}
+function renderPea(){
+  const {value} = peaTotals();
+  $('pea').innerHTML = ETFS.map(e => {
+    const r=S.pea[e.id], p=price(e.id), val=r.shares*p.v, gain=val-r.shares*r.pru;
+    const inp = (f,v,step) => `<input type="number" min="0" step="${step}" value="${v??''}" data-pea="${e.id}" data-f="${f}">`;
+    return `<tr><td><b style="color:${e.color}">${e.id}</b><div class="mut">${e.name}</div></td>
+      <td>${inp('target',r.target,1)}</td><td>${inp('shares',r.shares,1)}</td><td>${inp('pru',r.pru,0.01)}</td>
+      <td><input type="number" min="0" step="0.01" data-pea="${e.id}" data-f="manual" value="${r.manual??''}" placeholder="${Number.isFinite(p.v)?p.v.toFixed(2):'à saisir'}"></td>
+      <td class="mut">${p.src}</td><td>${eur(val)}</td>
+      <td class="${cls(gain)}">${eur(gain)}<div>${r.shares*r.pru?pct(gain/(r.shares*r.pru)*100):''}</div></td>
+      <td>${value&&Number.isFinite(val)?fmt(val/value*100,1)+' %':'—'}</td></tr>`;
+  }).join('');
+  const sum = ETFS.reduce((a,e)=>a+S.pea[e.id].target,0);
+  $('sumTarget').textContent = fmt(sum,1)+' %'+(Math.abs(sum-100)>0.05?' (les achats sont calculés en proportion)':'');
+}
+
+/* ---------- Versement : on comble d'abord les lignes en retard, en parts entières ---------- */
+function computeOrders(rows, budget){
+  const sumW = rows.reduce((a,r)=>a+r.weight,0);
+  const orders = rows.map(r=>({...r, n:0}));
+  if(!sumW) return {orders, rest:budget};
+  const total = budget + rows.reduce((a,r)=>a+r.shares*r.price,0);
+  let rest = budget;
+  for(let k=0;k<100000;k++){
+    let best=null, gap=0;
+    orders.forEach(o => {
+      if(!o.weight || o.price>rest+1e-9) return;
+      const g = total*o.weight/sumW - (o.shares+o.n)*o.price;
+      // on n'achète que si cela rapproche la ligne de sa cible
+      if(g >= o.price/2 && g > gap){ gap=g; best=o; }
+    });
+    if(!best) break;
+    best.n++; rest-=best.price;
+  }
+  return {orders, rest};
+}
+let pending = [];
+function renderOrders(){
+  const usable = ETFS.filter(e=>Number.isFinite(price(e.id).v));
+  const blocked = ETFS.some(e=>!Number.isFinite(price(e.id).v) && (S.pea[e.id].target||S.pea[e.id].shares));
+  const rows = usable.map(e => { const dd = drawdown(e.id);
+    return {id:e.id, dd, shares:S.pea[e.id].shares, price:price(e.id).v,
+      weight:S.pea[e.id].target*(S.dip && Number.isFinite(dd) ? 1+3*Math.abs(dd)/100 : 1)}; });
+  const {orders, rest} = blocked ? {orders:[], rest:0} : computeOrders(rows, S.budget);
+  pending = orders.filter(o=>o.n>0);
+  $('orders').innerHTML = blocked ? '<tr><td colspan="4">Il manque au moins un cours : saisis-le dans le tableau PEA.</td></tr>'
+    : orders.map(o=>`<tr><td>${o.id}</td><td>${pct(o.dd)}</td><td><b>${o.n}</b></td><td>${eur(o.n*o.price)}</td></tr>`).join('');
+  $('rest').textContent = blocked ? '' : 'Reste en espèces : '+eur(rest);
+  $('apply').disabled = !pending.length;
+  $('undo').disabled = !S.undo;
+}
+
+/* ---------- Simulateur ---------- */
+function simulate(start, monthly, years, rate){
+  const i = Math.pow(1+rate/100, 1/12)-1, out=[start];
+  let v=start;
+  for(let m=1;m<=years*12;m++){ v = v*(1+i)+monthly; if(m%12===0) out.push(v); }
+  return out;
+}
+function renderSim(){
+  const {start:s0, monthly, years, rate} = S.sim, start = s0==='' ? peaTotals().value : s0;
+  const paid = Array.from({length:years+1},(_,y)=>start+monthly*12*y);
+  const sc = [rate-3, rate, rate+3].map(r=>({r, v:simulate(start,monthly,years,r)}));
+  $('simCards').innerHTML = card('Total versé', eur(paid.at(-1),0)) +
+    sc.map(x=>card(`À ${fmt(x.r,1)} % / an`, eur(x.v.at(-1),0), 'gain '+eur(x.v.at(-1)-paid.at(-1),0))).join('');
+  chart('cSim','line',{labels:paid.map((_,y)=>y+' an'+(y>1?'s':'')), datasets:[
+    line('Versé',paid,'#94a3b8'), ...sc.map((x,i)=>line(fmt(x.r,1)+' %',x.v,['#fb7185','#38bdf8','#34d399'][i]))]});
+}
+
+/* ---------- Assurance vie, livrets, patrimoine ---------- */
+const TYPES = ['Fonds euros','Unités de compte','SCPI / immobilier','Autre'];
+const field = (list,i,f,v,type='number') => `<input type="${type}" ${type==='number'?'min="0" step="any"':''} value="${esc(v)}" data-list="${list}" data-i="${i}" data-f="${f}">`;
+function renderSavingsTables(){
+  $('av').innerHTML = S.av.map((r,i)=>`<tr><td>${field('av',i,'name',r.name,'text')}</td>
+    <td><select data-list="av" data-i="${i}" data-f="type">${TYPES.map(t=>`<option${t===r.type?' selected':''}>${t}</option>`).join('')}</select></td>
+    <td>${field('av',i,'paid',r.paid)}</td><td>${field('av',i,'value',r.value)}</td><td><button data-del="av" data-i="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('');
+  $('liv').innerHTML = S.liv.map((r,i)=>`<tr><td>${field('liv',i,'name',r.name,'text')}</td><td>${field('liv',i,'value',r.value)}</td>
+    <td>${field('liv',i,'rate',r.rate)}</td><td id="int${i}"></td><td><button data-del="liv" data-i="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('');
+}
+function renderWealth(){
+  S.liv.forEach((r,i)=>{ const c=$('int'+i); if(c) c.textContent = eur(r.value*r.rate/100); });
+  const pea = peaTotals();
+  const av = S.av.reduce((a,r)=>a+r.value,0), avPaid = S.av.reduce((a,r)=>a+r.paid,0);
+  const liv = S.liv.reduce((a,r)=>a+r.value,0), inter = S.liv.reduce((a,r)=>a+r.value*r.rate/100,0);
+  $('wealthCards').innerHTML = card('Total', eur(pea.value+av+liv), pea.missing?'incomplet : un cours PEA manque':'') +
+    card('PEA', eur(pea.value), 'gain '+eur(pea.value-pea.paid), cls(pea.value-pea.paid)) +
+    card('Assurance vie', eur(av), 'gain '+eur(av-avPaid), cls(av-avPaid)) +
+    card('Livrets', eur(liv), 'intérêts estimés '+eur(inter)+' / an');
+  donut('cWealth', ['PEA','Assurance vie','Livrets'], [pea.value,av,liv]);
+  const byType = TYPES.map(t=>S.av.filter(r=>r.type===t).reduce((a,r)=>a+r.value,0));
+  donut('cAv', TYPES, byType);
+}
+
+/* ---------- Métaux et comparateur ---------- */
+const periods = {metals:5, compare:1};
+const since = years => { if(!years) return '0000'; const d=new Date(); d.setFullYear(d.getFullYear()-years); return d.toISOString().slice(0,10); };
+function gramSeries(id){
+  const fx = series('EURUSD'); let j=0;
+  return series(id).flatMap(([d,v]) => {
+    while(j+1<fx.length && fx[j+1][0]<=d) j++;
+    return fx.length && fx[j][0]<=d ? [[d, v/OZ/fx[j][1]]] : [];
+  });
+}
+function renderMetals(){
+  const out = [];
+  [['GOLD','OR','Or','cGold','#fbbf24'],['SILVER','ARGENT','Argent','cSilver','#cbd5e1']].forEach(([id,sk,name,canvas,color])=>{
+    const s = gramSeries(id), fx = SHEET.EURUSD || lastPoint('EURUSD')?.[1];
+    const live = SHEET[sk] && fx ? SHEET[sk]/OZ/fx : NaN;
+    const now = Number.isFinite(live) ? live : s.at(-1)?.[1];
+    const cut = s.filter(p=>p[0]>=since(periods.metals));
+    const perf = cut.length ? (now/cut[0][1]-1)*100 : NaN;
+    out.push(card(name+' (€/g)', eur(now), 'sur la période : '+pct(perf)+(Number.isFinite(live)?' · cours du Sheet':'')));
+    chart(canvas,'line',{labels:cut.map(p=>p[0]), datasets:[line(name,cut.map(p=>p[1]),color)]}, {plugins:{legend:{display:false}}});
+  });
+  $('metalCards').innerHTML = out.join('');
+}
+function stats(points){
+  const v = points.map(p=>p[1]), years = (new Date(points.at(-1)[0])-new Date(points[0][0]))/31557600000;
+  const r = v.slice(1).map((x,i)=>x/v[i]-1), mean = r.reduce((a,b)=>a+b,0)/r.length;
+  let top=v[0], dd=0; v.forEach(x=>{ top=Math.max(top,x); dd=Math.min(dd,x/top-1); });
+  return {perf:(v.at(-1)/v[0]-1)*100, cagr: years>=1 ? (Math.pow(v.at(-1)/v[0],1/years)-1)*100 : NaN,
+    vol: r.length>1 ? Math.sqrt(r.reduce((a,x)=>a+(x-mean)**2,0)/(r.length-1)*52)*100 : NaN, dd:dd*100};
+}
+const hidden = new Set(['SP500','NDX']);
+function renderCompare(){
+  const all = [...ETFS.map(e=>({...e,name:e.id+' · '+e.name})), ...INDICES].filter(e=>series(e.id).length>1);
+  const shown = all.filter(e=>!hidden.has(e.id));
+  const start = [since(periods.compare), ...shown.map(e=>series(e.id)[0][0])].sort().at(-1);
+  const cut = shown.map(e=>({...e, pts:series(e.id).filter(p=>p[0]>=start)})).filter(e=>e.pts.length>1);
+  const labels = [...new Set(cut.flatMap(e=>e.pts.map(p=>p[0])))].sort();
+  chart('cCompare','line',{labels, datasets: all.map(e=>{
+    const c = cut.find(x=>x.id===e.id), m = new Map(c?.pts||[]);
+    return {...line(e.name, labels.map(d=>m.has(d)?m.get(d)/c.pts[0][1]*100:null), e.color), spanGaps:true, hidden:hidden.has(e.id)};
+  })}, {plugins:{legend:{labels:{color:'#cbd5e1'}, onClick:(_,item)=>{ const id=all[item.datasetIndex].id; hidden.has(id)?hidden.delete(id):hidden.add(id); renderCompare(); }}}});
+  $('stats').innerHTML = cut.length ? cut.map(e=>{ const s=stats(e.pts);
+    return `<tr><td>${e.name}</td><td>${e.pts[0][0].split('-').reverse().join('/')}</td><td class="${cls(s.perf)}">${pct(s.perf)}</td><td>${pct(s.cagr)}</td><td>${fmt(s.vol,1)} %</td><td class="down">${pct(s.dd)}</td></tr>`;}).join('')
+    : '<tr><td colspan="6">Pas encore d\'historique : lance la mise à jour des cours sur GitHub.</td></tr>';
+}
+function renderPeriods(){
+  document.querySelectorAll('[data-periods]').forEach(div=>{
+    const k=div.dataset.periods;
+    div.innerHTML=[[1,'1 an'],[3,'3 ans'],[5,'5 ans'],[10,'10 ans'],[0,'Tout']].map(([y,l])=>`<button data-period="${k}" data-y="${y}" class="${periods[k]===y?'on':''}">${l}</button>`).join('');
+  });
+}
+
+/* ---------- Événements ---------- */
+function refresh(){ renderPea(); renderOrders(); renderSim(); renderWealth(); }
+function renderAll(){ renderSavingsTables(); renderPeriods(); refresh(); renderMetals(); renderCompare(); }
+function fillInputs(){
+  $('budget').value=S.budget; $('dip').checked=S.dip; $('sheet').value=S.sheet;
+  $('sStart').value=S.sim.start; $('sMonthly').value=S.sim.monthly; $('sYears').value=S.sim.years; $('sRate').value=S.sim.rate;
+}
+document.addEventListener('change', ev=>{
+  const t=ev.target;
+  if(t.dataset.pea){ S.pea[t.dataset.pea][t.dataset.f] = t.dataset.f==='manual' ? (num(t.value)||null) : num(t.value); S.undo=null; }
+  else if(t.dataset.list){ const {list,i,f}=t.dataset; S[list][i][f] = (f==='name'||f==='type') ? t.value : num(t.value); }
+  else if(t.id==='budget') S.budget=num(t.value);
+  else if(t.id==='dip') S.dip=t.checked;
+  else if(['sStart','sMonthly','sYears','sRate'].includes(t.id)){
+    S.sim = clean({sim:{start:$('sStart').value, monthly:$('sMonthly').value, years:$('sYears').value, rate:$('sRate').value}}).sim;
+    fillInputs(); }
+  else return;
+  save();
+  if(t.dataset.list){ renderWealth(); return; }   // ne pas reconstruire la ligne en cours de saisie
+  setTimeout(()=>{   // après le déplacement du curseur, pour ne pas le perdre
+    const a=document.activeElement, sel=a?.dataset.pea ? `[data-pea="${a.dataset.pea}"][data-f="${a.dataset.f}"]` : null;
+    refresh();
+    if(sel) document.querySelector(sel)?.focus();
+  });
+});
+document.addEventListener('click', async ev=>{
+  const b=ev.target.closest('button'); if(!b) return;
+  if(b.dataset.period){ periods[b.dataset.period]=Number(b.dataset.y); renderPeriods(); renderMetals(); renderCompare(); return; }
+  if(b.dataset.del){ if(!confirm('Supprimer cette ligne ?')) return; S[b.dataset.del].splice(Number(b.dataset.i),1); }
+  else if(b.id==='addAv') S.av.push({name:'Nouveau support',type:'Unités de compte',paid:0,value:0});
+  else if(b.id==='addLiv') S.liv.push({name:'Nouveau livret',value:0,rate:0});
+  else if(b.id==='apply'){
+    if(!confirm('Ajouter ces parts à ton portefeuille ?')) return;
+    S.undo = JSON.parse(JSON.stringify(S.pea));
+    pending.forEach(o=>{ const r=S.pea[o.id]; r.pru=Number(((r.shares*r.pru+o.n*o.price)/(r.shares+o.n)).toFixed(4)); r.shares+=o.n; });
+    S.budget=0; fillInputs(); }
+  else if(b.id==='undo'){ if(!S.undo) return; S.pea=S.undo; S.undo=null; }
+  else if(b.id==='saveSheet'){ S.sheet=$('sheet').value.trim(); save(); await update(); return; }
+  else if(b.id==='export'){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+    a.download='sauvegarde-suivi-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); return; }
+  else return;
+  save(); renderSavingsTables(); refresh();
+});
+$('import').addEventListener('change', async ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  try{
+    const raw=JSON.parse(await f.text());
+    if(!raw.pea) throw new Error();
+    if(!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
+    S=clean(raw); save(); fillInputs(); await update();
+  }catch(e){ alert("Ce fichier n'est pas une sauvegarde valide."); }
+  ev.target.value='';
+});
+
+async function update(){
+  const problems=[];
+  try{
+    const res=await fetch('data.json',{cache:'no-store'});
+    if(!res.ok) throw new Error();
+    DATA=await res.json();
+  }catch(e){ problems.push('Pas de fichier de cours (data.json) : lance la mise à jour sur GitHub, ou saisis les cours à la main.'); }
+  const sheetError = await readSheet(); if(sheetError) problems.push(sheetError);
+  if(DATA.updated){
+    const age=(Date.now()-new Date(DATA.updated))/86400000;
+    if(age>5) problems.push(`Les cours automatiques datent de ${Math.floor(age)} jours.`);
+    if(DATA.errors?.length) problems.push('Non mis à jour : '+DATA.errors.join(', '));
+  }
+  if(!window.Chart) problems.push('Les graphiques ne sont pas chargés (connexion ?).');
+  $('status').className = problems.length?'':'ok';
+  $('status').textContent = problems.length ? problems.join('\n') : 'Cours mis à jour le '+new Date(DATA.updated).toLocaleString('fr-FR')+'.';
+  renderAll();
+}
+fillInputs(); renderAll(); update();
+</script>
+</body>
+</html>
