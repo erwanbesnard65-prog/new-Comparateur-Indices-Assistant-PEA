@@ -1,215 +1,870 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Mon suivi financier</title>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<style>
-  :root{--bg:#0b0f19;--card:#141b2d;--line:#2a3550;--txt:#eef1f7;--mut:#94a3b8;--acc:#38bdf8;--up:#34d399;--down:#fb7185;--warn:#fbbf24}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-  main{max-width:1100px;margin:auto;padding:16px}
-  h1{font-size:22px;margin:8px 0}
-  h2{font-size:17px;margin:0 0 10px}
-  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px;min-width:0}
-  .mut{color:var(--mut);font-size:12px}
-  .up{color:var(--up)} .down{color:var(--down)}
-  .scroll{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;white-space:nowrap}
-  th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
-  th{color:var(--mut);font-size:11px;text-transform:uppercase}
-  th:first-child,td:first-child{text-align:left}
-  input,select,button{background:var(--bg);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit}
-  input[type=number]{width:100px;text-align:right}
-  button{cursor:pointer} button:hover{border-color:var(--acc)} button:disabled{opacity:.4;cursor:default}
-  button.on{background:var(--acc);color:#08111f;border-color:var(--acc)}
-  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
-  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px}
-  .card{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-  .card b{display:block;font-size:20px}
-  .chart{position:relative;height:300px}
-  .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
-  .two>div{min-width:0}
-  #status{border-left:4px solid var(--warn);padding:8px 12px;background:var(--card);margin-bottom:16px;border-radius:6px;white-space:pre-line}
-  #status.ok{border-color:var(--up)}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tableau de Bord Patrimonial & PEA</title>
+  <meta name="robots" content="noindex" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      background-color: #0b0f19;
+      color: #f3f4f6;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(23, 30, 48, 0.94), rgba(15, 20, 34, 0.97));
+      border: 1px solid rgba(56, 70, 102, 0.45);
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.65);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .btn-pill {
+      transition: all 0.2s ease;
+    }
+    .btn-pill:hover {
+      transform: translateY(-1px);
+    }
+    .btn-pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    @keyframes pulse-soft {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .live-dot {
+      animation: pulse-soft 2s infinite;
+    }
+  </style>
 </head>
-<body>
-<main>
-<h1>Mon suivi financier</h1>
-<div id="status">Chargement des cours…</div>
+<body class="min-h-screen p-4 md:p-8">
+  <div class="max-w-7xl mx-auto space-y-6">
 
-<section>
-  <h2>Patrimoine global</h2>
-  <div class="cards" id="wealthCards"></div>
-  <div class="chart" style="height:230px"><canvas id="cWealth"></canvas></div>
-</section>
+    <!-- ==================== BARRE SUPÉRIEURE GLOBALE ==================== -->
+    <header class="glass-card rounded-2xl p-5 md:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <h1 class="text-xl md:text-2xl font-bold tracking-tight text-white">
+              Tableau de Bord PEA & Patrimoine Global
+            </h1>
+            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+              <span id="histFrom">Historique</span> – <span id="headerTodayBadge">Aujourd'hui</span>
+            </span>
+          </div>
+          <p class="text-slate-400 text-xs md:text-sm mt-1">
+            Comparateur historique, suivi PRU PEA, assistant Smart DCA, patrimoine consolidé et métaux précieux au gramme.
+          </p>
+        </div>
 
-<section>
-  <h2>PEA</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>ETF</th><th>Cible %</th><th>Parts</th><th>PRU €</th><th>Cours €</th><th>Source</th><th>Valeur</th><th>+/- value</th><th>Poids réel</th></tr></thead>
-    <tbody id="pea"></tbody>
-  </table></div>
-  <p class="mut">Un cours saisi à la main reste utilisé jusqu'à ce que tu vides la case. Somme des cibles : <span id="sumTarget"></span></p>
-</section>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Bouton pilule vert émeraude Google Sheets CSV -->
+          <button
+            id="toggleGsheetBtn"
+            onclick="toggleGsheetPanel()"
+            class="btn-pill flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/70 border border-emerald-500/45 text-emerald-300 text-xs md:text-sm font-semibold shadow-sm"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="16" y2="17"/>
+            </svg>
+            <span>Google Sheets CSV</span>
+          </button>
 
-<section>
-  <h2>Prochain versement (achats uniquement)</h2>
-  <div class="row">
-    <label>Montant € <input type="number" id="budget" min="0" step="50"></label>
-    <label><input type="checkbox" id="dip"> Renforcer les ETF éloignés de leur plus haut</label>
+          <!-- Bouton Actualiser -->
+          <button
+            onclick="refreshMarketData()"
+            id="refreshLiveBtn"
+            class="btn-pill flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs md:text-sm font-medium"
+          >
+            <span id="liveIndicatorDot" class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+            <span>Actualiser</span>
+          </button>
+
+          <!-- Bascule Devise EUR / USD -->
+          <div class="inline-flex rounded-xl bg-slate-900/95 p-1 border border-slate-700/80">
+            <button
+              id="btnCurrEUR"
+              onclick="setCurrency('EUR')"
+              class="px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow"
+            >
+              EUR (€)
+            </button>
+            <button
+              id="btnCurrUSD"
+              onclick="setCurrency('USD')"
+              class="px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition text-slate-300 hover:text-white"
+            >
+              USD ($)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panneau déroulant Google Sheets CSV (conforme à la capture) -->
+      <div id="gsheetConfigPanel" class="hidden mt-5 pt-5 border-t border-slate-800/90">
+        <div class="bg-[#0d1322] border border-slate-800 rounded-2xl p-4 md:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <div class="flex items-center gap-2"><span id="gsheetStatusDot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <h3 class="text-sm md:text-base font-bold text-white">Source des cours : ton Google Sheet</h3></div>
+            <button onclick="toggleGsheetPanel()" class="text-xs text-slate-400 hover:text-white">Fermer ✕</button>
+          </div>
+          <label class="block text-xs font-semibold text-slate-300">Onglet « Cours » (lien CSV publié)
+            <input type="text" id="gsheetUrlInput" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none font-mono" placeholder="https://docs.google.com/…/pub?gid=0&single=true&output=csv" /></label>
+          <label class="block text-xs font-semibold text-slate-300">Onglet « Historique » (lien CSV publié)
+            <input type="text" id="histUrlInput" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none font-mono" placeholder="https://docs.google.com/…/pub?gid=…&single=true&output=csv" /></label>
+          <div class="flex flex-wrap gap-2.5">
+            <button onclick="saveAndTestGsheetUrl()" class="btn-pill px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Enregistrer & Tester</button>
+            <button onclick="copy(this, coursBlock())" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Copier les formules « Cours »</button>
+            <button onclick="copy(this, histBlock())" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Copier les formules « Historique »</button>
+          </div>
+          <pre id="gsheetDiagText" class="text-xs text-slate-300 whitespace-pre-wrap"></pre>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== LIGNE DES 6 CUBES (5 INDICES + MON PORTEFEUILLE) ==================== -->
+    <section id="topCubesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
+      <!-- Généré dynamiquement par JS -->
+    </section>
+
+    <!-- ==================== BLOC 1 : COMPARATEUR HISTORIQUE + PERFORMANCES ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-white">
+            1. Comparateur Historique des Indices & ETF PEA
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Sélectionnez une date de départ pour comparer la trajectoire des 5 indices et de votre portefeuille pondéré.
+          </p>
+        </div>
+
+        <!-- Mode d'affichage -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 font-medium mr-1">Mode :</span>
+          <button onclick="setChartMode('base100')" id="mode-base100" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">
+            Base 100
+          </button>
+          <button onclick="setChartMode('pct')" id="mode-pct" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Variation %
+          </button>
+          <button onclick="setChartMode('drawdown')" id="mode-drawdown" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Drawdown %
+          </button>
+          <button onclick="setChartMode('raw')" id="mode-raw" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Points / Prix
+          </button>
+        </div>
+      </div>
+
+      <!-- Barre de contrôle temporel -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Raccourcis Périodes rapides -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-400 mr-1">Périodes :</span>
+            <button onclick="setStartDatePreset('2000-01')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">2000 (Max)</button>
+            <button onclick="setStartDatePreset('2008-09')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">Crise 2008</button>
+            <button onclick="setStartDatePreset('2010-01')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">2010</button>
+            <button onclick="setStartDatePreset('2020-02')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">Covid 2020</button>
+            <button onclick="setStartDatePreset('5Y')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">5 ans</button>
+            <button onclick="setStartDatePreset('1Y')" class="preset-btn px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">1 an</button>
+          </div>
+
+          <!-- Sélecteur précis + Boutons -1 / +1 mois -->
+          <div class="flex items-center gap-2">
+            <button onclick="stepStartMonth(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+              - 1 mois
+            </button>
+            <select id="startDateSelect" onchange="onSelectStartDate(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-sky-300 outline-none">
+            </select>
+            <button onclick="stepStartMonth(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+              + 1 mois
+            </button>
+          </div>
+        </div>
+
+        <!-- Curseur glissant -->
+        <div class="space-y-1">
+          <input type="range" id="startMonthSlider" min="0" max="322" value="0" oninput="onSliderStartDate(this.value)" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>Début : <strong id="lblStartDate" class="text-sky-300">Janv. 2000</strong></span>
+            <span>Durée : <strong id="lblDuration" class="text-slate-200">27 ans</strong></span>
+            <span>Fin : <strong id="lblEndDate" class="text-emerald-300">Aujourd'hui</strong></span>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="commonStart" checked onchange="refreshHistoryViews()" class="accent-sky-500" />
+          Même date de départ pour toutes les courbes affichées (décoche une courbe récente, comme DCAM, pour remonter plus loin)</label>
+        <!-- Toggles visibilité courbes -->
+        <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80" id="seriesToggleContainer">
+        </div>
+      </div>
+
+      <!-- Graphique principal -->
+      <div class="relative h-[340px] md:h-[400px] w-full">
+        <canvas id="mainHistoryChart"></canvas>
+      </div>
+
+      <!-- Sous-section intégrée : Performances & Ratio Rendement / Risque -->
+      <div class="pt-4 border-t border-slate-800/90 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <h3 class="text-sm md:text-base font-bold text-white">
+            Performances & Ratio Rendement / Risque <span class="text-xs font-normal text-slate-400">(sur la période sélectionnée)</span>
+          </h3>
+          <span class="text-xs text-slate-400">
+            Taux sans risque : <input type="number" id="rfInput" step="0.1" min="0" onchange="onRiskFree(this.value)" class="w-16 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none text-right" /> % / an
+          </span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs md:text-sm tabular-nums">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Indice / Portefeuille</th>
+                <th class="py-2.5 px-3 text-right">Depuis</th>
+                <th class="py-2.5 px-3 text-right">Perf. Totale</th>
+                <th class="py-2.5 px-3 text-right">CAGR (Annualisé)</th>
+                <th class="py-2.5 px-3 text-right">Volatilité Ann.</th>
+                <th class="py-2.5 px-3 text-right">Ratio de Sharpe</th>
+                <th class="py-2.5 px-3 text-right">Max Drawdown</th>
+                <th class="py-2.5 px-3 text-right">Repli / ATH Actuel</th>
+              </tr>
+            </thead>
+            <tbody id="perfRiskTableBody" class="divide-y divide-slate-800/60">
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BLOC 2 : PORTEFEUILLE PEA & SUIVI PRU ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-5">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-white">
+            2. Portefeuille PEA & Suivi PRU
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Vos parts et PRU sont sauvegardés uniquement dans votre navigateur (<code class="text-slate-300">localStorage</code>).
+          </p>
+        </div>
+
+        <!-- Choix des modèles de répartition dans le Bloc 2 -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-400 mr-1">Modèles :</span>
+          <button onclick="applyAllocationModel('custom')" id="model-btn-custom" class="model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950">
+            Ma Répartition (60/15/10/10/5)
+          </button>
+          <button onclick="applyAllocationModel('worldcore')" id="model-btn-worldcore" class="model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            World Core (70/15/15)
+          </button>
+          <button onclick="applyAllocationModel('equal')" id="model-btn-equal" class="model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Équipondéré (20% × 5)
+          </button>
+          <button onclick="applyAllocationModel('ustech')" id="model-btn-ustech" class="model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Dynamique US/Tech
+          </button>
+          <button onclick="normalizeTargetWeights()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300">
+            Normaliser à 100 %
+          </button>
+        </div>
+      </div>
+
+      <!-- Tableau Portefeuille PEA -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm tabular-nums">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-3 px-2.5">ETF PEA</th>
+              <th class="py-3 px-2.5 text-center">Cible (%)</th>
+              <th class="py-3 px-2.5 text-center">Nb Parts</th>
+              <th class="py-3 px-2.5 text-center">PRU (€)</th>
+              <th class="py-3 px-2.5 text-center">Cours Actuel (€)</th>
+              <th class="py-3 px-2.5 text-right">Capital Investi</th>
+              <th class="py-3 px-2.5 text-right">Valorisation</th>
+              <th class="py-3 px-2.5 text-right">+/- Value Latente</th>
+              <th class="py-3 px-2.5 text-right">Réel vs Cible</th>
+              <th class="py-3 px-2.5 text-right">Simul. Modèle (Écart)</th>
+            </tr>
+          </thead>
+          <tbody id="peaPortfolioTableBody" class="divide-y divide-slate-800/70">
+          </tbody>
+          <tfoot>
+            <tr class="border-t-2 border-slate-700 bg-slate-900/60 font-bold">
+              <td class="py-3 px-2.5 text-white">TOTAL PEA</td>
+              <td class="py-3 px-2.5 text-center" id="peaTotalTargetCell">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">100,0 %</span>
+              </td>
+              <td class="py-3 px-2.5 text-center text-slate-200" id="peaTotalSharesCell">0</td>
+              <td class="py-3 px-2.5 text-center text-slate-400 text-xs">Pondéré</td>
+              <td class="py-3 px-2.5 text-center text-slate-400 text-xs">Euronext</td>
+              <td class="py-3 px-2.5 text-right text-slate-200" id="peaTotalInvestedCell">0,00 €</td>
+              <td class="py-3 px-2.5 text-right text-white" id="peaTotalValueCell">0,00 €</td>
+              <td class="py-3 px-2.5 text-right" id="peaTotalPnlCell">0,00 €</td>
+              <td class="py-3 px-2.5 text-right text-slate-300">100,0 %</td>
+              <td class="py-3 px-2.5 text-right text-sky-300" id="peaTotalSimulCell">0 €</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+      <!-- Bandeau récapitulatif du modèle sélectionné -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="font-semibold text-slate-200">Simulation du modèle sélectionné sur votre portefeuille :</span>
+            <span id="activeModelBadge" class="px-2.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30 font-semibold">
+              Ma Répartition (60/15/10/10/5)
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">
+            La colonne <strong class="text-slate-300">Simul. Modèle (Écart)</strong> indique la valeur cible de chaque ligne sur votre capital actuel et l'écart en euros et en parts pour vous aligner sur ce modèle.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 text-xs tabular-nums">
+          <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800">
+            <span class="text-slate-400">CAGR simulé :</span>
+            <strong id="modelSimulCagr" class="text-emerald-400 ml-1">+0,00 % / an</strong>
+          </div>
+          <div class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800">
+            <span class="text-slate-400">Sharpe simulé :</span>
+            <strong id="modelSimulSharpe" class="text-amber-300 ml-1">0,00</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BLOC 3 : ASSISTANT DCA & RÉÉQUILIBRAGE PEA ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-5">
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-white">
+          3. Assistant DCA « Achat au rabais » & Rééquilibrage PEA
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Calculez vos ordres d'achat mensuels en parts entières ou rééquilibrez vos lignes et mettez à jour votre portefeuille en un clic.
+        </p>
+      </div>
+
+      <!-- Onglets + Budget -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="tabDcaBtn" onclick="setAssistantTab('dca')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white border border-slate-600 shadow-sm">
+            1. Calculateur Versement (DCA)
+          </button>
+          <button id="tabRebalBtn" onclick="setAssistantTab('rebalance')" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white">
+            2. Rééquilibrage Portefeuille
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Sous-onglets visibles uniquement en mode Rééquilibrage -->
+          <div id="rebalModeSwitch" class="hidden inline-flex rounded-lg bg-slate-950 p-1 border border-slate-800">
+            <button id="btnRebalBuyOnly" onclick="setRebalanceMode('buyOnly')" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500 text-slate-950">
+              Achat uniquement (Apport)
+            </button>
+            <button id="btnRebalExact" onclick="setRebalanceMode('exact')" class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white">
+              Achat + Vente (Exact)
+            </button>
+          </div>
+
+          <div id="dcaAmountWrapper" class="flex items-center gap-2">
+            <label for="dcaBudgetInput" class="text-xs font-semibold text-slate-300">Montant à investir (€) :</label>
+            <input
+              type="number"
+              id="dcaBudgetInput"
+              value="1000"
+              min="0"
+              step="50"
+              oninput="renderAssistantTable()"
+              class="w-28 bg-slate-950 border border-slate-700 focus:border-sky-400 rounded-lg px-3 py-1.5 text-right text-sm font-bold text-white outline-none tabular-nums"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Encart Smart DCA (visible en onglet 1) -->
+      <div id="smartDcaBanner" class="bg-amber-950/20 border border-amber-500/35 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <label class="flex items-start sm:items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="smartDcaCheckbox" checked onchange="renderAssistantTable()" class="mt-0.5 sm:mt-0 w-4 h-4 accent-sky-500 rounded" />
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs md:text-sm font-bold text-white">Mode « Achat au rabais » (Pondération au Drawdown)</span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">Smart DCA</span>
+            </div>
+            <p class="text-xs text-slate-400">Surpondère automatiquement les ETF dont l'indice est le plus éloigné de son sommet historique.</p>
+          </div>
+        </label>
+
+        <div class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">Intensité :</span>
+          <select id="smartDcaIntensity" onchange="renderAssistantTable()" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-200 outline-none">
+            <option value="1.5">Doux (×1,5)</option>
+            <option value="3" selected>Modéré (×3)</option>
+            <option value="5">Agressif (×5)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tableau des ordres à passer -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs md:text-sm tabular-nums">
+          <thead>
+            <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+              <th class="py-2.5 px-3">ETF PEA</th>
+              <th class="py-2.5 px-3 text-right" id="asstCol2Header">Poids Appliqué</th>
+              <th class="py-2.5 px-3 text-right" id="asstCol3Header">Budget Théorique</th>
+              <th class="py-2.5 px-3 text-center">Parts à Acheter / Vendre</th>
+              <th class="py-2.5 px-3 text-right">Montant Réel (€)</th>
+              <th class="py-2.5 px-3 text-right">Nouveau PRU Estimé</th>
+            </tr>
+          </thead>
+          <tbody id="assistantOrdersTableBody" class="divide-y divide-slate-800/70">
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pied d'action avec Appliquer + Annuler la dernière MàJ (Undo) -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-4 text-xs tabular-nums">
+          <span>Total investi en parts entières : <strong id="asstTotalExecuted" class="text-emerald-400">0,00 €</strong></span>
+          <span>Reliquat espèces PEA : <strong id="asstCashRemainder" class="text-sky-400">0,00 €</strong></span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button
+            onclick="applyAssistantOrdersToPortfolio()"
+            id="applyOrdersBtn"
+            class="btn-pill px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow"
+          >
+            ✓ Appliquer cet achat au portefeuille (MàJ Parts & PRU)
+          </button>
+          <button
+            onclick="undoLastPortfolioUpdate()"
+            id="undoOrdersBtn"
+            disabled
+            class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 font-semibold text-xs"
+          >
+            ↩ Annuler la dernière MàJ (Undo)
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== BLOC 4 : SIMULATEUR DE STRESS-TEST HISTORIQUE ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-white">
+            4. Simulateur de Stress-Test Historique
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Estimez la baisse maximale de votre valorisation PEA actuelle (<strong id="stressBaseValueLbl" class="text-slate-200">0 €</strong>) lors des krachs majeurs.
+          </p>
+        </div>
+      </div>
+
+      <div id="stressTestGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 tabular-nums">
+      </div>
+    </section>
+
+    <!-- ==================== BLOC 5 : PATRIMOINE GLOBAL CONSOLIDÉ ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-5">
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-white">
+          5. Patrimoine Global Consolidé (PEA + Assurance-Vie + Livrets)
+        </h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          La ligne PEA est calculée automatiquement. Détaillez vos supports d'assurance-vie et vos livrets ci-dessous (sauvegardés dans ce navigateur).
+        </p>
+      </div>
+
+      <!-- 3 Cartes de synthèse -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 tabular-nums">
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Patrimoine Financier Total</div>
+          <div id="wealthTotalCard" class="text-2xl font-bold text-white mt-1">0,00 €</div>
+          <div id="wealthWeightedYieldSub" class="text-xs text-sky-400 mt-1">Rendement moyen pondéré : 0,00 % / an</div>
+        </div>
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Total Capital Versé</div>
+          <div id="wealthInvestedCard" class="text-2xl font-bold text-slate-200 mt-1">0,00 €</div>
+          <div class="text-xs text-slate-400 mt-1">Apports cumulés sur les 3 enveloppes</div>
+        </div>
+        <div class="bg-slate-900/85 border border-slate-800 rounded-xl p-4">
+          <div class="text-xs text-slate-400 font-medium">Gain / Plus-Value Globale</div>
+          <div id="wealthGainCard" class="text-2xl font-bold text-emerald-400 mt-1">+0,00 €</div>
+          <div id="wealthAnnualIncomeSub" class="text-xs text-slate-400 mt-1">Gain annuel estimé : +0,00 € / an</div>
+        </div>
+      </div>
+
+      <!-- Tableau 3 lignes + Graphique Anneau -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+        <div class="lg:col-span-2 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs md:text-sm tabular-nums">
+            <thead>
+              <tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3">Enveloppe</th>
+                <th class="py-2.5 px-3 text-right">Capital Versé (€)</th>
+                <th class="py-2.5 px-3 text-right">Valeur Actuelle (€)</th>
+                <th class="py-2.5 px-3 text-right">Gain / +/- Value</th>
+                <th class="py-2.5 px-3 text-right">Rdt Estimé (%/an)</th>
+                <th class="py-2.5 px-3 text-right">Poids</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/70">
+              <!-- Ligne 1 : PEA (Automatique) -->
+              <tr class="hover:bg-slate-800/30">
+                <td class="py-3 px-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                    <div>
+                      <div class="font-bold text-white">PEA (Actions ETF)</div>
+                      <div class="text-[11px] text-sky-400">Synchronisé automatiquement</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-300" id="wPeaInvested">0,00 €</td>
+                <td class="py-3 px-3 text-right font-bold text-white" id="wPeaValue">0,00 €</td>
+                <td class="py-3 px-3 text-right" id="wPeaGain">0,00 €</td>
+                <td class="py-3 px-3 text-right font-semibold text-sky-300" id="wPeaYieldCell"><input type="number" id="wPeaYield" step="0.5" onchange="onPeaYield(this.value)" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none text-right" /></td>
+                <td class="py-3 px-3 text-right font-semibold text-slate-300" id="wPeaWeight">0,0 %</td>
+              </tr>
+
+              <!-- Ligne 2 : Assurance-Vie (Éditable) -->
+              <tr class="hover:bg-slate-800/30">
+                <td class="py-3 px-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                    <div>
+                      <div class="font-bold text-white">Assurance-Vie</div>
+                      <div class="text-[11px] text-slate-400">Fonds Euros / UC / SCPI</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-300" id="wAvInvested">0 €</td>
+                <td class="py-3 px-3 text-right font-bold text-white" id="wAvValue">0 €</td>
+                <td class="py-3 px-3 text-right" id="wAvGain">0,00 €</td>
+                <td class="py-3 px-3 text-right font-semibold text-purple-300" id="wAvYield">0 %</td>
+                <td class="py-3 px-3 text-right font-semibold text-slate-300" id="wAvWeight">0,0 %</td>
+              </tr>
+
+              <!-- Ligne 3 : Livret A / Épargne de précaution (Éditable) -->
+              <tr class="hover:bg-slate-800/30">
+                <td class="py-3 px-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <div>
+                      <div class="font-bold text-white">Livret A / Épargne de précaution</div>
+                      <div class="text-[11px] text-slate-400">Liquidités garanties</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-300" id="wLivretInvested">0 €</td>
+                <td class="py-3 px-3 text-right font-bold text-white" id="wLivretValue">0 €</td>
+                <td class="py-3 px-3 text-right" id="wLivretGain">0,00 €</td>
+                <td class="py-3 px-3 text-right font-semibold text-emerald-300" id="wLivretYield">0 %</td>
+                <td class="py-3 px-3 text-right font-semibold text-slate-300" id="wLivretWeight">0,0 %</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Graphique Anneau Répartition Globale par Classe d'Actifs -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 flex flex-col items-center">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
+            Répartition Globale par Classe d'Actifs
+          </h3>
+          <div class="relative w-48 h-48">
+            <canvas id="wealthDonutChart"></canvas>
+          </div>
+          <div id="wealthDonutLegend" class="mt-3 w-full space-y-1 text-xs tabular-nums"></div>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <h2 class="text-lg md:text-xl font-bold text-white">Détail de l'assurance-vie</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">Support</th><th class="py-2 px-2 text-left">Type</th><th class="py-2 px-2 text-left">Versé €</th><th class="py-2 px-2 text-left">Valeur €</th><th class="py-2 px-2 text-left">Rdt %/an</th><th class="py-2 px-2 text-left"></th></tr></thead><tbody id="avBody"></tbody></table>
+          <button onclick="addLine('av')" class="mt-2 btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">+ Ajouter un support</button></div>
+        <div class="relative h-56"><canvas id="avDonutChart"></canvas></div>
+      </div>
+      <h2 class="text-lg md:text-xl font-bold text-white pt-3">Détail des livrets</h2>
+      <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">Livret</th><th class="py-2 px-2 text-left">Versé €</th><th class="py-2 px-2 text-left">Solde €</th><th class="py-2 px-2 text-left">Taux %</th><th class="py-2 px-2 text-left"></th></tr></thead><tbody id="livBody"></tbody></table></div>
+      <button onclick="addLine('liv')" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">+ Ajouter un livret</button>
+    </section>
+
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <h2 class="text-lg md:text-xl font-bold text-white">Simulateur de versements</h2>
+      <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+        <label>Capital de départ € <input type="number" id="sStart" min="0" step="500" placeholder="PEA actuel" onchange="onSim()" class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Versement mensuel € <input type="number" id="sMonthly" min="0" step="50" onchange="onSim()" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Durée (ans) <input type="number" id="sYears" min="1" max="50" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Rendement % / an <input type="number" id="sRate" step="0.5" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+      </div>
+      <div id="simCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums"></div>
+      <div class="relative h-[300px]"><canvas id="simChart"></canvas></div>
+      <p class="text-xs text-slate-400">Scénarios à −3, 0 et +3 points autour de ton hypothèse. Ce ne sont pas des prévisions. Avant impôts, frais et inflation.</p>
+    </section>
+
+    <!-- ==================== BLOC 6 : MÉTAUX PRÉCIEUX (OR & ARGENT AU GRAMME) ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-lg md:text-xl font-bold text-white">
+            6. Métaux Précieux : Évolution de l'Or & de l'Argent au Gramme (jusqu'au <span id="metalsTodayBadge">jour</span>)
+          </h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Conversion exacte au gramme (<code class="text-slate-300">1 once troy = 31,1035 g</code>). Historique estimé à partir des fonds GLD et SLV. Les lignes OR et ARGENT (dollars par once) de ton Sheet remplacent l'estimation du jour.
+          </p>
+        </div>
+
+        <!-- Mode d'affichage Métaux -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs text-slate-400 font-medium mr-1">Mode :</span>
+          <button onclick="setMetalsMode('price')" id="mmode-price" class="mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 text-slate-950">
+            Prix au gramme
+          </button>
+          <button onclick="setMetalsMode('base100')" id="mmode-base100" class="mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Base 100
+          </button>
+          <button onclick="setMetalsMode('pct')" id="mmode-pct" class="mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Variation %
+          </button>
+          <button onclick="setMetalsMode('drawdown')" id="mmode-drawdown" class="mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700">
+            Drawdown %
+          </button>
+        </div>
+      </div>
+
+      <!-- Cartes synthèse Or & Argent au gramme -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 tabular-nums">
+        <div class="bg-slate-900/85 border border-amber-500/30 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Or Fin (24 carats) / gramme</span>
+            </div>
+            <div id="goldGramPriceLbl" class="text-2xl font-bold text-white mt-1">-- €/g</div>
+            <div id="goldGramSubLbl" class="text-xs text-slate-400 mt-0.5">Perf. période : -- | Repli ATH : --</div>
+          </div>
+          <div class="text-right">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-400/30 text-xs font-bold">XAU / g</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/85 border border-slate-500/35 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Argent Fin (999 ‰) / gramme</span>
+            </div>
+            <div id="silverGramPriceLbl" class="text-2xl font-bold text-white mt-1">-- €/g</div>
+            <div id="silverGramSubLbl" class="text-xs text-slate-400 mt-0.5">Perf. période : -- | Repli ATH : --</div>
+          </div>
+          <div class="text-right">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-700/50 text-slate-200 border border-slate-500/40 text-xs font-bold">XAG / g</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre de navigation temporelle Métaux (identique au 1er graphique) -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 space-y-3.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs text-slate-400 mr-1">Périodes :</span>
+            <button onclick="setMetalsPreset('2000-01')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">2000 (Max)</button>
+            <button onclick="setMetalsPreset('2008-09')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">2008</button>
+            <button onclick="setMetalsPreset('2011-08')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">Pic 2011</button>
+            <button onclick="setMetalsPreset('2020-02')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">2020</button>
+            <button onclick="setMetalsPreset('5Y')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">5 ans</button>
+            <button onclick="setMetalsPreset('1Y')" class="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200">1 an</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="stepMetalsMonth(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+              - 1 mois
+            </button>
+            <select id="metalsStartSelect" onchange="onSelectMetalsStart(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-amber-300 outline-none">
+            </select>
+            <button onclick="stepMetalsMonth(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200">
+              + 1 mois
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <input type="range" id="metalsMonthSlider" min="0" max="322" value="0" oninput="onSliderMetalsStart(this.value)" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400 tabular-nums">
+            <span>Début : <strong id="lblMetalsStart" class="text-amber-300">Janv. 2000</strong></span>
+            <span>Durée : <strong id="lblMetalsDuration" class="text-slate-200">27 ans</strong></span>
+            <span>Fin : <strong id="lblMetalsEnd" class="text-emerald-300">Aujourd'hui</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Graphique Or & Argent -->
+      <div class="relative h-[320px] md:h-[370px] w-full">
+        <canvas id="metalsHistoryChart"></canvas>
+      </div>
+    </section>
+
+
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <h2 class="text-lg font-bold text-white">Sauvegarde de mes données</h2>
+      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+        <button onclick="exportData()" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Exporter</button>
+        <label>Importer : <input type="file" accept=".json" onchange="importData(this)" /></label>
+      </div>
+      <p class="text-xs text-slate-400">Tes montants restent dans ce navigateur. Ne dépose jamais la sauvegarde sur GitHub.</p>
+    </section>
   </div>
-  <div class="scroll"><table>
-    <thead><tr><th>ETF</th><th>Sous son plus haut</th><th>Parts à acheter</th><th>Montant</th></tr></thead>
-    <tbody id="orders"></tbody>
-  </table></div>
-  <div class="row" style="margin-top:10px">
-    <span id="rest" class="mut"></span>
-    <button id="apply">J'ai passé ces ordres : mettre à jour parts et PRU</button>
-    <button id="undo">Annuler</button>
-  </div>
-  <p class="mut">Hors frais de courtage. Le PRU est calculé avec le cours affiché : corrige-le avec le prix réellement payé.</p>
-</section>
 
-<section>
-  <h2>Simulateur</h2>
-  <div class="row">
-    <label>Capital de départ € <input type="number" id="sStart" min="0" step="500" placeholder="PEA actuel"></label>
-    <label>Versement mensuel € <input type="number" id="sMonthly" min="0" step="50"></label>
-    <label>Durée (ans) <input type="number" id="sYears" min="1" max="50"></label>
-    <label>Rendement annuel % <input type="number" id="sRate" min="-10" max="20" step="0.5"></label>
-  </div>
-  <div class="cards" id="simCards"></div>
-  <div class="chart"><canvas id="cSim"></canvas></div>
-  <p class="mut">Scénarios : ton rendement, et le même à −3 et +3 points. Ce sont des hypothèses, pas des prévisions. Avant impôts, frais et inflation.</p>
-</section>
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES, CLÉS LOCALSTORAGE & DATE DYNAMIQUE DU JOUR
+    // =========================================================================
+    const LS_KEYS = {
+      PEA_PREFS: 'pea_user_portfolio_prefs_v5',
+      PEA_UNDO: 'pea_portfolio_undo_snapshot',
+      GLOBAL_WEALTH: 'pea_global_wealth_v1',
+      GSHEET_URL: 'pea_gsheet_csv_url',
+      HIST_URL: 'pea_hist_csv_url'
+    };
 
-<section>
-  <h2>Assurance vie</h2>
-  <div>
-    <div class="scroll"><table>
-      <thead><tr><th>Support</th><th>Type</th><th>Versé €</th><th>Valeur €</th><th></th></tr></thead>
-      <tbody id="av"></tbody>
-    </table><button id="addAv" style="margin-top:8px">+ Ajouter un support</button></div>
-    <div class="chart" style="height:220px"><canvas id="cAv"></canvas></div>
-  </div>
-</section>
+    let RISK_FREE_RATE = 0.025;
+    const TROY_OZ_TO_GRAMS = 31.1034768;
 
-<section>
-  <h2>Livrets</h2>
-  <div class="scroll"><table>
-    <thead><tr><th>Livret</th><th>Solde €</th><th>Taux %</th><th>Intérêts / an (estim.)</th><th></th></tr></thead>
-    <tbody id="liv"></tbody>
-  </table></div>
-  <button id="addLiv" style="margin-top:8px">+ Ajouter un livret</button>
-</section>
+    const MONTHS_FR_SHORT = ['Janv.', 'Fév.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'];
 
-<section>
-  <h2>Or et argent, au gramme en euros</h2>
-  <div class="cards" id="metalCards"></div>
-  <div class="row" data-periods="metals"></div>
-  <div class="two">
-    <div><b>Or €/g</b><div class="chart" style="height:240px"><canvas id="cGold"></canvas></div></div>
-    <div><b>Argent €/g</b><div class="chart" style="height:240px"><canvas id="cSilver"></canvas></div></div>
-  </div>
-  <p class="mut">Sans cours saisi dans le Sheet (lignes OR et ARGENT, en dollars par once), le prix est estimé à partir des fonds GLD et SLV. Hors prime des pièces et lingots. 1 once troy = 31,1035 g.</p>
-</section>
+    function getTodayShortLabel() {
+      const now = new Date();
+      return `${now.getDate()} ${MONTHS_FR_SHORT[now.getMonth()].toLowerCase()} ${now.getFullYear()}`;
+    }
 
-<section>
-  <h2>Comparer les ETF et les indices</h2>
-  <div class="row" data-periods="compare"></div>
-  <div class="chart"><canvas id="cCompare"></canvas></div>
-  <div class="scroll"><table>
-    <thead><tr><th>Série</th><th>Depuis</th><th>Performance</th><th>Par an</th><th>Volatilité</th><th>Pire baisse</th></tr></thead>
-    <tbody id="stats"></tbody>
-  </table></div>
-  <p class="mut">Base 100 à la première date commune aux séries affichées. Les indices sont hors dividendes et dans leur devise (dollars) : ne les compare pas directement aux ETF en euros.</p>
-</section>
+    function getCurrentMonthKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      return `${y}-${m}`;
+    }
 
-<section>
-  <h2>Mes données et mon Google Sheet</h2>
-  <div class="row">
-    <label style="flex:1;min-width:220px">Onglet « Cours » (lien CSV)<input id="sheet" style="width:100%" placeholder="https://docs.google.com/…/pub?gid=0&single=true&output=csv"></label>
-  </div>
-  <div class="row">
-    <label style="flex:1;min-width:220px">Onglet « Historique » (lien CSV)<input id="hist" style="width:100%" placeholder="https://docs.google.com/…/pub?gid=…&single=true&output=csv"></label>
-  </div>
-  <div class="row">
-    <button id="saveSheet">Enregistrer et lire</button>
-    <button id="copyCours">Copier les formules « Cours »</button>
-    <button id="copyHist">Copier les formules « Historique »</button>
-  </div>
-  <p class="mut">Dans chaque onglet vide, clique en A1 puis colle. Publie chaque onglet séparément au format CSV.</p>
-  <pre id="diag" class="mut" style="white-space:pre-wrap"></pre>
-  <div class="row">
-    <button id="export">Exporter mes données</button>
-    <label>Importer une sauvegarde <input type="file" id="import" accept=".json"></label>
-  </div>
-  <p class="mut">Tes montants restent dans ce navigateur. Exporte une sauvegarde de temps en temps et ne la mets jamais sur GitHub.</p>
-</section>
-</main>
+    // =========================================================================
+    // 2. CONFIGURATION DES 5 ETF PEA & MODÈLES D'ALLOCATION
+    // =========================================================================
+    const ETF_CONFIG = [
+      {
+        id: 'DCAM',
+        ticker: 'DCAM',
+        name: 'MSCI World',
+        fullName: 'Amundi PEA Monde (MSCI World)',
+        yahoo: 'DCAM.PA',
+        color: '#a78bfa',
+        defaultTarget: 60,
+        defaultPrice: 0
+      },
+      {
+        id: 'PSP5',
+        ticker: 'PSP5',
+        name: 'S&P 500',
+        fullName: 'Amundi PEA S&P 500 ESG',
+        yahoo: 'PSP5.PA',
+        color: '#34d399',
+        defaultTarget: 15,
+        defaultPrice: 0
+      },
+      {
+        id: 'PUST',
+        ticker: 'PUST',
+        name: 'NASDAQ',
+        fullName: 'Amundi PEA Nasdaq-100',
+        yahoo: 'PUST.PA',
+        color: '#38bdf8',
+        defaultTarget: 10,
+        defaultPrice: 0
+      },
+      {
+        id: 'ETZ',
+        ticker: 'ETZ',
+        name: 'STOXX 600',
+        fullName: 'BNP Paribas Easy STOXX Europe 600',
+        yahoo: 'ETZ.PA',
+        color: '#fbbf24',
+        defaultTarget: 10,
+        defaultPrice: 0
+      },
+      {
+        id: 'PAEEM',
+        ticker: 'PAEEM',
+        name: 'MSCI Émergent',
+        fullName: 'Amundi PEA Emergent (MSCI EM)',
+        yahoo: 'PAEEM.PA',
+        color: '#f472b6',
+        defaultTarget: 5,
+        defaultPrice: 0
+      }
+    ];
 
-<script>
-const ETFS = [
-  {id:'DCAM', name:'MSCI World', target:60, color:'#a78bfa'},
-  {id:'PSP5', name:'S&P 500', target:15, color:'#34d399'},
-  {id:'PUST', name:'Nasdaq-100', target:10, color:'#38bdf8'},
-  {id:'ETZ', name:'STOXX 600', target:10, color:'#fbbf24'},
-  {id:'PAEEM', name:'Émergents', target:5, color:'#f472b6'}
-];
-const INDICES = [
-  {id:'SP500', name:'Indice S&P 500 ($)', color:'#cbd5e1'},
-  {id:'NDX', name:'Indice Nasdaq-100 ($)', color:'#fb923c'}
-];
-const OZ = 31.1034768, KEY = 'suivi_financier_v1';
-const $ = id => document.getElementById(id);
-const fmt = (v,d=2) => Number.isFinite(v) ? v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}) : '—';
-const eur = (v,d=2) => Number.isFinite(v) ? fmt(v,d)+' €' : '—';
-const pct = (v,d=1) => Number.isFinite(v) ? (v>0?'+':'')+fmt(v,d)+' %' : '—';
-const cls = v => v>0.005?'up':v<-0.005?'down':'';
-const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const num = v => Math.max(0, parseFloat(v)||0);
+    const ALLOCATION_MODELS = {
+      custom: {
+        label: 'Ma Répartition (60/15/10/10/5)',
+        weights: { DCAM: 60, PSP5: 15, PUST: 10, ETZ: 10, PAEEM: 5 }
+      },
+      worldcore: {
+        label: 'World Core (70/15/15)',
+        weights: { DCAM: 70, PSP5: 15, PUST: 0, ETZ: 15, PAEEM: 0 }
+      },
+      equal: {
+        label: 'Équipondéré (20% × 5)',
+        weights: { DCAM: 20, PSP5: 20, PUST: 20, ETZ: 20, PAEEM: 20 }
+      },
+      ustech: {
+        label: 'Dynamique US/Tech',
+        weights: { DCAM: 35, PSP5: 30, PUST: 25, ETZ: 5, PAEEM: 5 }
+      }
+    };
 
-/* ---------- Sauvegarde ---------- */
-function defaults(){
-  const pea = {}; ETFS.forEach(e => pea[e.id] = {target:e.target, shares:0, pru:0, manual:null});
-  return {pea, budget:500, dip:false, sheet:'', hist:'', sim:{start:'', monthly:200, years:15, rate:6},
-    av:[{name:'Fonds euros',type:'Fonds euros',paid:0,value:0},{name:'Unités de compte',type:'Unités de compte',paid:0,value:0}],
-    liv:[{name:'Livret A',value:0,rate:1.7},{name:'LDDS',value:0,rate:1.7}], undo:null};
-}
-// Reprend les saisies de l'ancienne version du site (même adresse, même navigateur)
-function migrate(s){
-  try{
-    const old = JSON.parse(localStorage.getItem('pea_user_portfolio_prefs_v5'));
-    ETFS.forEach(e => { const o = old?.portfolio?.[e.id]; if(o) Object.assign(s.pea[e.id],{target:num(o.target),shares:num(o.shares),pru:num(o.pru)}); });
-    const w = JSON.parse(localStorage.getItem('pea_global_wealth_v1'));
-    if(w){ s.av = [{name:'Assurance vie',type:'Autre',paid:num(w.avInvested),value:num(w.avValue)}]; s.liv[0].value = num(w.livretValue); }
-  }catch(e){}
-  return s;
-}
-// N'accepte que des valeurs du bon type (sauvegarde importée ou abîmée)
-function clean(raw){
-  const s = defaults(); if(!raw || typeof raw!=='object') return s;
-  ETFS.forEach(e => { const r = raw.pea?.[e.id]; if(r) s.pea[e.id] = {target:num(r.target),shares:num(r.shares),pru:num(r.pru),manual:num(r.manual)||null}; });
-  s.budget = num(raw.budget); s.dip = !!raw.dip; s.sheet = String(raw.sheet||''); s.hist = String(raw.hist||'');
-  if(raw.sim) s.sim = {start:raw.sim.start===''?'':num(raw.sim.start), monthly:num(raw.sim.monthly), years:Math.min(50,Math.max(1,Math.round(num(raw.sim.years)))), rate:parseFloat(raw.sim.rate)||0};
-  if(Array.isArray(raw.av)) s.av = raw.av.map(r=>({name:String(r.name||''),type:String(r.type||'Autre'),paid:num(r.paid),value:num(r.value)}));
-  if(Array.isArray(raw.liv)) s.liv = raw.liv.map(r=>({name:String(r.name||''),value:num(r.value),rate:num(r.rate)}));
-  return s;
-}
-function load(){
-  try{ const raw = localStorage.getItem(KEY); return raw ? clean(JSON.parse(raw)) : migrate(defaults()); }
-  catch(e){ return defaults(); }
-}
-let S = load();
-function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ alert("Impossible d'enregistrer dans ce navigateur. Exporte tes données."); } }
-
-/* ---------- Cours ---------- */
-let DATA = {series:{}}, SHEET = {};
-
+    // =========================================================================
+    // 3. DONNÉES RÉELLES : LECTURE DU GOOGLE SHEET
+    // =========================================================================
+const ETFS = ETF_CONFIG;
 function parseNumber(str){
   let s = String(str??'').replace(/[\s  €$]/g,'');
   if(!/^-?\d[\d.,]*$/.test(s)) return NaN;
@@ -278,283 +933,6 @@ function readHistory(rows){
   if(out.SLV) out.SILVER = out.SLV.map(([d,v])=>[d, v/ozPerShare(d,'2006-04-28',1,0.005)]);
   return out;
 }
-async function readSheet(){
-  SHEET = {}; DATA = {series:{}};
-  const lines=[], problems=[];
-  if(S.hist){
-    try{
-      DATA.series = readHistory(await fetchCsv(S.hist));
-      const missing = HIST_NAMES.filter(k=>!DATA.series[k]);
-      lines.push('Historique lu : '+(HIST_NAMES.filter(k=>DATA.series[k]).join(', ')||'rien'));
-      if(missing.length) problems.push('Historique absent pour : '+missing.join(', ')+'.');
-    }catch(e){ problems.push('Historique illisible : '+e.message); }
-  } else problems.push('Ajoute le lien de l\'onglet « Historique » en bas de page pour les graphiques.');
-  if(S.sheet){
-    try{
-      SHEET = readPrices(await fetchCsv(S.sheet));
-      const found = Object.entries(SHEET).map(([k,v])=>`${k} = ${v.toLocaleString('fr-FR',{maximumFractionDigits:4})}`);
-      lines.push(found.length ? 'Cours lus :\n'+found.join('\n') : 'Onglet « Cours » lu, mais aucun nom reconnu.');
-      if(!found.length) problems.push('Onglet « Cours » : aucun nom reconnu.');
-      // cours du jour de l'or et de l'argent déduit de GLD / SLV s'il n'est pas saisi
-      const today = new Date().toISOString().slice(0,10);
-      if(!SHEET.OR && SHEET.GLD) SHEET.OR = SHEET.GLD/ozPerShare(today,'2004-11-18',0.1,0.004);
-      if(!SHEET.ARGENT && SHEET.SLV) SHEET.ARGENT = SHEET.SLV/ozPerShare(today,'2006-04-28',1,0.005);
-    }catch(e){ problems.push('Onglet « Cours » illisible : '+e.message); }
-  }
-  $('diag').textContent = lines.join('\n') || 'Aucun lien enregistré.';
-  return problems;
-}
-const series = id => DATA.series[id] || [];
-const lastPoint = id => series(id).at(-1);
-function price(id){
-  const m = S.pea[id].manual;
-  if(m) return {v:m, src:'manuel'};
-  if(SHEET[id]) return {v:SHEET[id], src:'Sheet'};
-  const p = lastPoint(id);
-  return p ? {v:p[1], src:p[0].split('-').reverse().join('/')} : {v:NaN, src:'aucun'};
-}
-function drawdown(id){
-  const s = series(id), p = price(id).v;
-  if(!s.length || !Number.isFinite(p)) return NaN;
-  const top = Math.max(p, ...s.map(x=>x[1]));
-  return (p/top-1)*100;
-}
-
-/* ---------- Graphiques ---------- */
-const charts = {};
-function chart(id, type, data, extra={}){
-  if(!window.Chart) return;
-  charts[id]?.destroy();
-  charts[id] = new Chart($(id), {type, data, options:{responsive:true, maintainAspectRatio:false, animation:false,
-    interaction:{mode:type==='line'?'index':'nearest', intersect:type!=='line'},
-    plugins:{legend:{labels:{color:'#cbd5e1'}}},
-    scales: type==='line' ? {x:{ticks:{color:'#94a3b8',maxTicksLimit:8},grid:{color:'#2a355055'}}, y:{ticks:{color:'#94a3b8'},grid:{color:'#2a355055'}}} : {}, ...extra}});
-}
-const line = (label,data,color) => ({label,data,borderColor:color,backgroundColor:color,borderWidth:2,pointRadius:0});
-const donut = (id, labels, values) => chart(id,'doughnut',{labels, datasets:[{data:values, backgroundColor:['#38bdf8','#c084fc','#34d399','#fbbf24','#f472b6','#fb923c','#94a3b8'], borderColor:'#141b2d'}]});
-const card = (label,value,sub='',c='') => `<div class="card"><span class="mut">${label}</span><b class="${c}">${value}</b><span class="mut">${sub}</span></div>`;
-
-/* ---------- PEA ---------- */
-function peaTotals(){
-  let value=0, paid=0, missing=false;
-  ETFS.forEach(e => { const r=S.pea[e.id], p=price(e.id).v; if(!r.shares) return;
-    if(!Number.isFinite(p)){ missing=true; return; }
-    value+=r.shares*p; paid+=r.shares*r.pru; });
-  return {value,paid,missing};
-}
-function renderPea(){
-  const {value} = peaTotals();
-  $('pea').innerHTML = ETFS.map(e => {
-    const r=S.pea[e.id], p=price(e.id), val=r.shares*p.v, gain=val-r.shares*r.pru;
-    const inp = (f,v,step) => `<input type="number" min="0" step="${step}" value="${v??''}" data-pea="${e.id}" data-f="${f}">`;
-    return `<tr><td><b style="color:${e.color}">${e.id}</b><div class="mut">${e.name}</div></td>
-      <td>${inp('target',r.target,1)}</td><td>${inp('shares',r.shares,1)}</td><td>${inp('pru',r.pru,0.01)}</td>
-      <td><input type="number" min="0" step="0.01" data-pea="${e.id}" data-f="manual" value="${r.manual??''}" placeholder="${Number.isFinite(p.v)?p.v.toFixed(2):'à saisir'}"></td>
-      <td class="mut">${p.src}</td><td>${eur(val)}</td>
-      <td class="${cls(gain)}">${eur(gain)}<div>${r.shares*r.pru?pct(gain/(r.shares*r.pru)*100):''}</div></td>
-      <td>${value&&Number.isFinite(val)?fmt(val/value*100,1)+' %':'—'}</td></tr>`;
-  }).join('');
-  const sum = ETFS.reduce((a,e)=>a+S.pea[e.id].target,0);
-  $('sumTarget').textContent = fmt(sum,1)+' %'+(Math.abs(sum-100)>0.05?' (les achats sont calculés en proportion)':'');
-}
-
-/* ---------- Versement : on comble d'abord les lignes en retard, en parts entières ---------- */
-function computeOrders(rows, budget){
-  const sumW = rows.reduce((a,r)=>a+r.weight,0);
-  const orders = rows.map(r=>({...r, n:0}));
-  if(!sumW) return {orders, rest:budget};
-  const total = budget + rows.reduce((a,r)=>a+r.shares*r.price,0);
-  let rest = budget;
-  for(let k=0;k<100000;k++){
-    let best=null, gap=0;
-    orders.forEach(o => {
-      if(!o.weight || o.price>rest+1e-9) return;
-      const g = total*o.weight/sumW - (o.shares+o.n)*o.price;
-      // on n'achète que si cela rapproche la ligne de sa cible
-      if(g >= o.price/2 && g > gap){ gap=g; best=o; }
-    });
-    if(!best) break;
-    best.n++; rest-=best.price;
-  }
-  return {orders, rest};
-}
-let pending = [];
-function renderOrders(){
-  const usable = ETFS.filter(e=>Number.isFinite(price(e.id).v));
-  const blocked = ETFS.some(e=>!Number.isFinite(price(e.id).v) && (S.pea[e.id].target||S.pea[e.id].shares));
-  const rows = usable.map(e => { const dd = drawdown(e.id);
-    return {id:e.id, dd, shares:S.pea[e.id].shares, price:price(e.id).v,
-      weight:S.pea[e.id].target*(S.dip && Number.isFinite(dd) ? 1+3*Math.abs(dd)/100 : 1)}; });
-  const {orders, rest} = blocked ? {orders:[], rest:0} : computeOrders(rows, S.budget);
-  pending = orders.filter(o=>o.n>0);
-  $('orders').innerHTML = blocked ? '<tr><td colspan="4">Il manque au moins un cours : saisis-le dans le tableau PEA.</td></tr>'
-    : orders.map(o=>`<tr><td>${o.id}</td><td>${pct(o.dd)}</td><td><b>${o.n}</b></td><td>${eur(o.n*o.price)}</td></tr>`).join('');
-  $('rest').textContent = blocked ? '' : 'Reste en espèces : '+eur(rest);
-  $('apply').disabled = !pending.length;
-  $('undo').disabled = !S.undo;
-}
-
-/* ---------- Simulateur ---------- */
-function simulate(start, monthly, years, rate){
-  const i = Math.pow(1+rate/100, 1/12)-1, out=[start];
-  let v=start;
-  for(let m=1;m<=years*12;m++){ v = v*(1+i)+monthly; if(m%12===0) out.push(v); }
-  return out;
-}
-function renderSim(){
-  const {start:s0, monthly, years, rate} = S.sim, start = s0==='' ? peaTotals().value : s0;
-  const paid = Array.from({length:years+1},(_,y)=>start+monthly*12*y);
-  const sc = [rate-3, rate, rate+3].map(r=>({r, v:simulate(start,monthly,years,r)}));
-  $('simCards').innerHTML = card('Total versé', eur(paid.at(-1),0)) +
-    sc.map(x=>card(`À ${fmt(x.r,1)} % / an`, eur(x.v.at(-1),0), 'gain '+eur(x.v.at(-1)-paid.at(-1),0))).join('');
-  chart('cSim','line',{labels:paid.map((_,y)=>y+' an'+(y>1?'s':'')), datasets:[
-    line('Versé',paid,'#94a3b8'), ...sc.map((x,i)=>line(fmt(x.r,1)+' %',x.v,['#fb7185','#38bdf8','#34d399'][i]))]});
-}
-
-/* ---------- Assurance vie, livrets, patrimoine ---------- */
-const TYPES = ['Fonds euros','Unités de compte','SCPI / immobilier','Autre'];
-const field = (list,i,f,v,type='number') => `<input type="${type}" ${type==='number'?'min="0" step="any"':''} value="${esc(v)}" data-list="${list}" data-i="${i}" data-f="${f}">`;
-function renderSavingsTables(){
-  $('av').innerHTML = S.av.map((r,i)=>`<tr><td>${field('av',i,'name',r.name,'text')}</td>
-    <td><select data-list="av" data-i="${i}" data-f="type">${TYPES.map(t=>`<option${t===r.type?' selected':''}>${t}</option>`).join('')}</select></td>
-    <td>${field('av',i,'paid',r.paid)}</td><td>${field('av',i,'value',r.value)}</td><td><button data-del="av" data-i="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('');
-  $('liv').innerHTML = S.liv.map((r,i)=>`<tr><td>${field('liv',i,'name',r.name,'text')}</td><td>${field('liv',i,'value',r.value)}</td>
-    <td>${field('liv',i,'rate',r.rate)}</td><td id="int${i}"></td><td><button data-del="liv" data-i="${i}" aria-label="Supprimer">✕</button></td></tr>`).join('');
-}
-function renderWealth(){
-  S.liv.forEach((r,i)=>{ const c=$('int'+i); if(c) c.textContent = eur(r.value*r.rate/100); });
-  const pea = peaTotals();
-  const av = S.av.reduce((a,r)=>a+r.value,0), avPaid = S.av.reduce((a,r)=>a+r.paid,0);
-  const liv = S.liv.reduce((a,r)=>a+r.value,0), inter = S.liv.reduce((a,r)=>a+r.value*r.rate/100,0);
-  $('wealthCards').innerHTML = card('Total', eur(pea.value+av+liv), pea.missing?'incomplet : un cours PEA manque':'') +
-    card('PEA', eur(pea.value), 'gain '+eur(pea.value-pea.paid), cls(pea.value-pea.paid)) +
-    card('Assurance vie', eur(av), 'gain '+eur(av-avPaid), cls(av-avPaid)) +
-    card('Livrets', eur(liv), 'intérêts estimés '+eur(inter)+' / an');
-  donut('cWealth', ['PEA','Assurance vie','Livrets'], [pea.value,av,liv]);
-  const byType = TYPES.map(t=>S.av.filter(r=>r.type===t).reduce((a,r)=>a+r.value,0));
-  donut('cAv', TYPES, byType);
-}
-
-/* ---------- Métaux et comparateur ---------- */
-const periods = {metals:5, compare:1};
-const since = years => { if(!years) return '0000'; const d=new Date(); d.setFullYear(d.getFullYear()-years); return d.toISOString().slice(0,10); };
-function gramSeries(id){
-  const fx = series('EURUSD'); let j=0;
-  return series(id).flatMap(([d,v]) => {
-    while(j+1<fx.length && fx[j+1][0]<=d) j++;
-    return fx.length && fx[j][0]<=d ? [[d, v/OZ/fx[j][1]]] : [];
-  });
-}
-function renderMetals(){
-  const out = [];
-  [['GOLD','OR','Or','cGold','#fbbf24'],['SILVER','ARGENT','Argent','cSilver','#cbd5e1']].forEach(([id,sk,name,canvas,color])=>{
-    const s = gramSeries(id), fx = SHEET.EURUSD || lastPoint('EURUSD')?.[1];
-    const live = SHEET[sk] && fx ? SHEET[sk]/OZ/fx : NaN;
-    const now = Number.isFinite(live) ? live : s.at(-1)?.[1];
-    const cut = s.filter(p=>p[0]>=since(periods.metals));
-    const perf = cut.length ? (now/cut[0][1]-1)*100 : NaN;
-    out.push(card(name+' (€/g)', eur(now), 'sur la période : '+pct(perf)+(Number.isFinite(live)?' · cours du jour':'')));
-    chart(canvas,'line',{labels:cut.map(p=>p[0]), datasets:[line(name,cut.map(p=>p[1]),color)]}, {plugins:{legend:{display:false}}});
-  });
-  $('metalCards').innerHTML = out.join('');
-}
-function stats(points){
-  const v = points.map(p=>p[1]), years = (new Date(points.at(-1)[0])-new Date(points[0][0]))/31557600000;
-  const r = v.slice(1).map((x,i)=>x/v[i]-1), mean = r.reduce((a,b)=>a+b,0)/r.length;
-  let top=v[0], dd=0; v.forEach(x=>{ top=Math.max(top,x); dd=Math.min(dd,x/top-1); });
-  return {perf:(v.at(-1)/v[0]-1)*100, cagr: years>=1 ? (Math.pow(v.at(-1)/v[0],1/years)-1)*100 : NaN,
-    vol: r.length>1 ? Math.sqrt(r.reduce((a,x)=>a+(x-mean)**2,0)/(r.length-1)*52)*100 : NaN, dd:dd*100};
-}
-const hidden = new Set(['SP500','NDX']);
-function renderCompare(){
-  const all = [...ETFS.map(e=>({...e,name:e.id+' · '+e.name})), ...INDICES].filter(e=>series(e.id).length>1);
-  const shown = all.filter(e=>!hidden.has(e.id));
-  const start = [since(periods.compare), ...shown.map(e=>series(e.id)[0][0])].sort().at(-1);
-  const cut = shown.map(e=>({...e, pts:series(e.id).filter(p=>p[0]>=start)})).filter(e=>e.pts.length>1);
-  const labels = [...new Set(cut.flatMap(e=>e.pts.map(p=>p[0])))].sort();
-  chart('cCompare','line',{labels, datasets: all.map(e=>{
-    const c = cut.find(x=>x.id===e.id), m = new Map(c?.pts||[]);
-    return {...line(e.name, labels.map(d=>m.has(d)?m.get(d)/c.pts[0][1]*100:null), e.color), spanGaps:true, hidden:hidden.has(e.id)};
-  })}, {plugins:{legend:{labels:{color:'#cbd5e1'}, onClick:(_,item)=>{ const id=all[item.datasetIndex].id; hidden.has(id)?hidden.delete(id):hidden.add(id); renderCompare(); }}}});
-  $('stats').innerHTML = cut.length ? cut.map(e=>{ const s=stats(e.pts);
-    return `<tr><td>${e.name}</td><td>${e.pts[0][0].split('-').reverse().join('/')}</td><td class="${cls(s.perf)}">${pct(s.perf)}</td><td>${pct(s.cagr)}</td><td>${fmt(s.vol,1)} %</td><td class="down">${pct(s.dd)}</td></tr>`;}).join('')
-    : '<tr><td colspan="6">Pas encore d\'historique : ajoute le lien de l\'onglet « Historique ».</td></tr>';
-}
-function renderPeriods(){
-  document.querySelectorAll('[data-periods]').forEach(div=>{
-    const k=div.dataset.periods;
-    div.innerHTML=[[1,'1 an'],[3,'3 ans'],[5,'5 ans'],[10,'10 ans'],[0,'Tout']].map(([y,l])=>`<button data-period="${k}" data-y="${y}" class="${periods[k]===y?'on':''}">${l}</button>`).join('');
-  });
-}
-
-/* ---------- Événements ---------- */
-function refresh(){ renderPea(); renderOrders(); renderSim(); renderWealth(); }
-function renderAll(){ renderSavingsTables(); renderPeriods(); refresh(); renderMetals(); renderCompare(); }
-function fillInputs(){
-  $('budget').value=S.budget; $('dip').checked=S.dip; $('sheet').value=S.sheet; $('hist').value=S.hist;
-  $('sStart').value=S.sim.start; $('sMonthly').value=S.sim.monthly; $('sYears').value=S.sim.years; $('sRate').value=S.sim.rate;
-}
-document.addEventListener('change', ev=>{
-  const t=ev.target;
-  if(t.dataset.pea){ S.pea[t.dataset.pea][t.dataset.f] = t.dataset.f==='manual' ? (num(t.value)||null) : num(t.value); S.undo=null; }
-  else if(t.dataset.list){ const {list,i,f}=t.dataset; S[list][i][f] = (f==='name'||f==='type') ? t.value : num(t.value); }
-  else if(t.id==='budget') S.budget=num(t.value);
-  else if(t.id==='dip') S.dip=t.checked;
-  else if(['sStart','sMonthly','sYears','sRate'].includes(t.id)){
-    S.sim = clean({sim:{start:$('sStart').value, monthly:$('sMonthly').value, years:$('sYears').value, rate:$('sRate').value}}).sim;
-    fillInputs(); }
-  else return;
-  save();
-  if(t.dataset.list){ renderWealth(); return; }   // ne pas reconstruire la ligne en cours de saisie
-  setTimeout(()=>{   // après le déplacement du curseur, pour ne pas le perdre
-    const a=document.activeElement, sel=a?.dataset.pea ? `[data-pea="${a.dataset.pea}"][data-f="${a.dataset.f}"]` : null;
-    refresh();
-    if(sel) document.querySelector(sel)?.focus();
-  });
-});
-document.addEventListener('click', async ev=>{
-  const b=ev.target.closest('button'); if(!b) return;
-  if(b.dataset.period){ periods[b.dataset.period]=Number(b.dataset.y); renderPeriods(); renderMetals(); renderCompare(); return; }
-  if(b.dataset.del){ if(!confirm('Supprimer cette ligne ?')) return; S[b.dataset.del].splice(Number(b.dataset.i),1); }
-  else if(b.id==='addAv') S.av.push({name:'Nouveau support',type:'Unités de compte',paid:0,value:0});
-  else if(b.id==='addLiv') S.liv.push({name:'Nouveau livret',value:0,rate:0});
-  else if(b.id==='apply'){
-    if(!confirm('Ajouter ces parts à ton portefeuille ?')) return;
-    S.undo = JSON.parse(JSON.stringify(S.pea));
-    pending.forEach(o=>{ const r=S.pea[o.id]; r.pru=Number(((r.shares*r.pru+o.n*o.price)/(r.shares+o.n)).toFixed(4)); r.shares+=o.n; });
-    S.budget=0; fillInputs(); }
-  else if(b.id==='undo'){ if(!S.undo) return; S.pea=S.undo; S.undo=null; }
-  else if(b.id==='saveSheet'){ S.sheet=$('sheet').value.trim(); S.hist=$('hist').value.trim(); save(); await update(); return; }
-  else if(b.id==='copyCours'){ copy(b,coursBlock()); return; }
-  else if(b.id==='copyHist'){ copy(b,histBlock()); return; }
-  else if(b.id==='export'){
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
-    a.download='sauvegarde-suivi-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); return; }
-  else return;
-  save(); renderSavingsTables(); refresh();
-});
-$('import').addEventListener('change', async ev=>{
-  const f=ev.target.files[0]; if(!f) return;
-  try{
-    const raw=JSON.parse(await f.text());
-    if(!raw.pea) throw new Error();
-    if(!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
-    S=clean(raw); save(); fillInputs(); await update();
-  }catch(e){ alert("Ce fichier n'est pas une sauvegarde valide."); }
-  ev.target.value='';
-});
-
-async function update(){
-  $('status').textContent='Lecture du Google Sheet…';
-  const problems = await readSheet();
-  const last = Object.values(DATA.series).map(s=>s.at(-1)[0]).sort().at(-1);
-  if(last && (Date.now()-new Date(last))/86400000 > 12) problems.push('Le dernier point de l\'historique date du '+last.split('-').reverse().join('/')+'.');
-  if(!window.Chart) problems.push('Les graphiques ne sont pas chargés (connexion ?).');
-  $('status').className = problems.length?'':'ok';
-  $('status').textContent = problems.length ? problems.join('\n') : 'Google Sheet lu à '+new Date().toLocaleTimeString('fr-FR')+'.';
-  renderAll();
-}
 const COURS = [...ETFS.map(e=>[e.id,'EPA:'+e.id]), ['EURUSD','CURRENCY:EURUSD'], ['GLD','NYSEARCA:GLD'], ['SLV','NYSEARCA:SLV']];
 const HIST = [...ETFS.map(e=>[e.id,'EPA:'+e.id]), ['SP500','INDEXSP:.INX'], ['NDX','INDEXNASDAQ:NDX'], ['GLD','NYSEARCA:GLD'], ['SLV','NYSEARCA:SLV'], ['EURUSD','CURRENCY:EURUSD']];
 const coursBlock = () => COURS.map(([n,t])=>`${n}\t=GOOGLEFINANCE("${t}")`).join('\n');
@@ -564,7 +942,1608 @@ async function copy(btn,text){
   try{ await navigator.clipboard.writeText(text); const old=btn.textContent; btn.textContent='Copié ✓'; setTimeout(()=>btn.textContent=old,2000); }
   catch(e){ prompt('Copie ce texte :',text); }
 }
-fillInputs(); renderAll(); update();
-</script>
+
+    let SHEET = {};     // cours du jour (onglet Cours)
+    let HISTORY = {};   // historique hebdomadaire (onglet Historique)
+    let MARKET_DATA = buildMonthlyDataset();
+
+    // Un point par mois (dernière valeur connue du mois). Aucune valeur inventée : un mois sans cours reste vide.
+    function buildMonthlyDataset() {
+      const now = new Date();
+      const current = getCurrentMonthKey();
+      const firsts = Object.values(HISTORY).map((p) => p[0][0].slice(0, 7)).sort();
+      let [y, m] = (firsts[0] || `${now.getFullYear() - 1}-01`).split('-').map(Number);
+      const dates = [];
+      const labels = [];
+      for (let key = ''; key < current; ) {
+        key = `${y}-${String(m).padStart(2, '0')}`;
+        dates.push(key);
+        labels.push(key === current ? getTodayShortLabel() : `${MONTHS_FR_SHORT[m - 1]} ${y}`);
+        if (++m > 12) { m = 1; y++; }
+      }
+      const monthly = (name) => {
+        const byMonth = new Map((HISTORY[name] || []).map(([d, v]) => [d.slice(0, 7), v]));
+        return dates.map((d) => byMonth.get(d) ?? null);
+      };
+      const last = dates.length - 1;
+      const today = (arr, v) => { if (v > 0) arr[last] = v; return arr; };
+      const series = {
+        eurusd: today(monthly('EURUSD'), SHEET.EURUSD),
+        GOLD_USD_OZ: today(monthly('GOLD'), SHEET.OR),
+        SILVER_USD_OZ: today(monthly('SILVER'), SHEET.ARGENT),
+        SP500: monthly('SP500'),
+        NDX: monthly('NDX')
+      };
+      ['DCAM', 'PSP5', 'PUST', 'ETZ', 'PAEEM'].forEach((id) => { series[id] = today(monthly(id), SHEET[id]); });
+      // le taux de change d'un mois manquant reprend le précédent
+      for (let i = 1; i <= last; i++) series.eurusd[i] = series.eurusd[i] ?? series.eurusd[i - 1];
+      return { dates, labels, series };
+    }
+
+    const EXTRA_SERIES = [
+      { key: 'SP500', label: 'Indice S&P 500', name: 'Indice S&P 500', badge: 'INDICE', color: '#cbd5e1' },
+      { key: 'NDX', label: 'Indice Nasdaq-100', name: 'Indice Nasdaq-100', badge: 'INDICE', color: '#fb923c' }
+    ];
+    const firstIndex = (arr, from = 0) => { for (let i = from; i < arr.length; i++) if (arr[i] !== null) return i; return -1; };
+    function visibleKeys() { return Object.keys(state.visibleSeries).filter((k) => state.visibleSeries[k]); }
+    function historyStart() {
+      if (!document.getElementById('commonStart').checked) return state.startIndex;
+      const firsts = visibleKeys().map((k) => firstIndex(getSeriesInCurrency(k, state.currency), state.startIndex)).filter((i) => i >= 0);
+      return firsts.length ? Math.max(...firsts) : state.startIndex;
+    }
+    function refreshHistoryViews() { renderMainChart(); renderPerfRiskTable(); }
+
+    // =========================================================================
+    // 4. ÉTAT GLOBAL DE L'APPLICATION & PERSISTANCE LOCALSTORAGE
+    // =========================================================================
+    let state = {
+      currency: 'EUR',
+      chartMode: 'base100',
+      startIndex: 0,
+      visibleSeries: {
+        DCAM: true,
+        PSP5: true,
+        PUST: true,
+        ETZ: true,
+        PAEEM: true,
+        PORTFOLIO: true,
+        SP500: false,
+        NDX: false
+      },
+      activeModel: 'custom',
+      assistantTab: 'dca',
+      rebalanceMode: 'buyOnly',
+      metalsMode: 'price',
+      metalsStartIndex: 0,
+      portfolio: {
+        DCAM: { target: 60, shares: 0, pru: 0, price: 0 },
+        PSP5: { target: 15, shares: 0, pru: 0, price: 0 },
+        PUST: { target: 10, shares: 0, pru: 0, price: 0 },
+        ETZ: { target: 10, shares: 0, pru: 0, price: 0 },
+        PAEEM: { target: 5, shares: 0, pru: 0, price: 0 }
+      },
+      globalWealth: {
+        av: [
+          { name: 'Fonds euros', type: 'Fonds euros', paid: 0, value: 0, rate: 2.5 },
+          { name: 'Unités de compte', type: 'Unités de compte', paid: 0, value: 0, rate: 5 }
+        ],
+        liv: [
+          { name: 'Livret A', paid: 0, value: 0, rate: 1.7 },
+          { name: 'LDDS', paid: 0, value: 0, rate: 1.7 }
+        ],
+        peaYield: 6,
+        riskFree: 2,
+        sim: { start: '', monthly: 200, years: 15, rate: 6 }
+      },
+    };
+
+    let mainChartInstance = null;
+    let wealthDonutInstance = null;
+    let metalsChartInstance = null;
+
+    function loadSavedState() {
+      try {
+        const rawPea = localStorage.getItem(LS_KEYS.PEA_PREFS);
+        if (rawPea) {
+          const parsed = JSON.parse(rawPea);
+          if (parsed && parsed.portfolio) {
+            ETF_CONFIG.forEach((etf) => {
+              if (parsed.portfolio[etf.id]) {
+                state.portfolio[etf.id] = {
+                  target: Number(parsed.portfolio[etf.id].target ?? etf.defaultTarget),
+                  shares: Number(parsed.portfolio[etf.id].shares ?? 0),
+                  pru: Number(parsed.portfolio[etf.id].pru ?? 0),
+                  price: Number(parsed.portfolio[etf.id].price ?? etf.defaultPrice)
+                };
+              }
+            });
+          }
+          if (parsed && parsed.activeModel && ALLOCATION_MODELS[parsed.activeModel]) {
+            state.activeModel = parsed.activeModel;
+          }
+        }
+      } catch (e) {
+        console.warn('Lecture pea_user_portfolio_prefs_v5 ignorée:', e);
+      }
+
+      try {
+        const pw = JSON.parse(localStorage.getItem(LS_KEYS.GLOBAL_WEALTH));
+        if (pw) applyWealth(pw);
+      } catch (e) {
+        console.warn('Lecture du patrimoine ignorée:', e);
+      }
+      migratePreviousVersion();
+
+      document.getElementById('gsheetUrlInput').value = localStorage.getItem(LS_KEYS.GSHEET_URL) || '';
+      document.getElementById('histUrlInput').value = localStorage.getItem(LS_KEYS.HIST_URL) || '';
+      updateUndoButtonState();
+    }
+
+    const num = (v) => Math.max(0, parseFloat(v) || 0);
+    function applyWealth(w) {
+      const g = state.globalWealth;
+      const clean = (r) => ({ name: String(r.name || ''), type: String(r.type || 'Autre'), paid: num(r.paid), value: num(r.value), rate: num(r.rate) });
+      if (Array.isArray(w.av)) g.av = w.av.map(clean);
+      else if (w.avValue !== undefined) g.av = [clean({ name: 'Assurance-vie', paid: w.avInvested, value: w.avValue, rate: w.avYield })];
+      if (Array.isArray(w.liv)) g.liv = w.liv.map(clean);
+      else if (w.livretValue !== undefined) g.liv[0] = clean({ name: 'Livret A', paid: w.livretInvested, value: w.livretValue, rate: 1.7 });
+      if (w.peaYield !== undefined) g.peaYield = parseFloat(w.peaYield) || 0;
+      if (w.riskFree !== undefined) g.riskFree = num(w.riskFree);
+      if (w.sim) g.sim = { start: w.sim.start === '' ? '' : num(w.sim.start), monthly: num(w.sim.monthly), years: Math.min(50, Math.max(1, Math.round(num(w.sim.years)))), rate: parseFloat(w.sim.rate) || 0 };
+    }
+    // La version intermédiaire du site enregistrait tout sous une autre clé : on la reprend une fois.
+    function migratePreviousVersion() {
+      try {
+        const old = JSON.parse(localStorage.getItem('suivi_financier_v1'));
+        if (!old || localStorage.getItem('pea_migration_v3')) return;
+        ETF_CONFIG.forEach((e) => {
+          const r = old.pea?.[e.id];
+          if (r) Object.assign(state.portfolio[e.id], { target: num(r.target), shares: num(r.shares), pru: num(r.pru), price: num(r.manual) });
+        });
+        // cette version n'avait pas de taux par support : on garde le taux par défaut
+        applyWealth({ av: old.av?.map((r) => ({ rate: 2.5, ...r })), liv: old.liv?.map((r) => ({ paid: r.value, ...r })), sim: old.sim });
+        if (old.sheet) localStorage.setItem(LS_KEYS.GSHEET_URL, old.sheet);
+        if (old.hist) localStorage.setItem(LS_KEYS.HIST_URL, old.hist);
+        savePeaPrefs();
+        saveGlobalWealthPrefs();
+        localStorage.setItem('pea_migration_v3', '1');
+      } catch (e) {
+        console.warn('Reprise ignorée:', e);
+      }
+    }
+
+    function savePeaPrefs() {
+      try {
+        localStorage.setItem(
+          LS_KEYS.PEA_PREFS,
+          JSON.stringify({
+            activeModel: state.activeModel,
+            portfolio: state.portfolio,
+            updatedAt: new Date().toISOString()
+          })
+        );
+      } catch (e) {
+        console.warn('Erreur sauvegarde localStorage PEA:', e);
+      }
+    }
+
+    function saveGlobalWealthPrefs() {
+      try {
+        localStorage.setItem(LS_KEYS.GLOBAL_WEALTH, JSON.stringify(state.globalWealth));
+      } catch (e) {
+        console.warn('Erreur sauvegarde localStorage Patrimoine:', e);
+      }
+    }
+
+    // =========================================================================
+    // 5. OUTILS DE FORMATAGE & CALCULS FINANCIERS (SHARPE, CAGR, DRAWDOWN)
+    // =========================================================================
+    function fmtNum(val, decimals = 2) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      return val.toLocaleString('fr-FR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function fmtMoney(val, currency = 'EUR', decimals = 2) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      const symbol = currency === 'USD' ? '$' : '€';
+      return `${fmtNum(val, decimals)} ${symbol}`;
+    }
+
+    function fmtSignedMoney(val, currency = 'EUR', decimals = 2) {
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${fmtMoney(val, currency, decimals)}`;
+    }
+
+    function fmtSignedPct(val, decimals = 1) {
+      if (val === null || val === undefined || isNaN(val)) return '--';
+      const sign = val > 0 ? '+' : '';
+      return `${sign}${fmtNum(val, decimals)} %`;
+    }
+
+    function getSeriesInCurrency(key, currency) {
+      const len = MARKET_DATA.dates.length;
+      if (key === 'PORTFOLIO') {
+        // calculé seulement sur les mois où tous les ETF pondérés ont un cours
+        const w = getNormalizedWeights();
+        const used = ETF_CONFIG.filter((e) => w[e.id] > 0);
+        const sub = used.map((e) => ({ w: w[e.id] / 100, v: getSeriesInCurrency(e.id, currency) }));
+        const out = new Array(len).fill(null);
+        for (let i = 0; i < len; i++) {
+          if (sub.some((x) => x.v[i] === null)) continue;
+          out[i] = i > 0 && out[i - 1] !== null
+            ? out[i - 1] * (1 + sub.reduce((acc, x) => acc + x.w * (x.v[i] / x.v[i - 1] - 1), 0))
+            : 100;
+        }
+        return out;
+      }
+      const isUsd = key === 'SP500' || key === 'NDX';
+      return MARKET_DATA.series[key].map((v, i) => {
+        if (v === null) return null;
+        if (isUsd === (currency === 'USD')) return v;
+        const fx = MARKET_DATA.series.eurusd[i];
+        return fx ? (isUsd ? v / fx : v * fx) : null;
+      });
+    }
+
+    function computeSeriesMetrics(fullSeries, startIdx) {
+      const first = firstIndex(fullSeries, startIdx);
+      const slice = first < 0 ? [] : fullSeries.slice(first).filter((v) => v !== null);
+      const all = fullSeries.filter((v) => v !== null);
+      const endVal = all.length ? all[all.length - 1] : null;
+      const currentDrawdownAth = all.length ? (endVal / Math.max(...all) - 1) * 100 : null;
+      const empty = { since: '--', currentLevel: endVal, totalReturnPct: null, cagrPct: null, annVolPct: null, sharpe: null, maxDdPct: null, currentDrawdownAth };
+      if (slice.length < 2) return empty;
+
+      const rets = slice.slice(1).map((v, i) => v / slice[i] - 1);
+      const years = rets.length / 12;
+      const cagr = years >= 1 ? Math.pow(endVal / slice[0], 1 / years) - 1 : null; // pas d'annualisation sous 1 an
+      const mean = rets.reduce((a, b) => a + b, 0) / rets.length;
+      const annVol = rets.length >= 11 ? Math.sqrt(rets.reduce((a, r) => a + (r - mean) ** 2, 0) / (rets.length - 1) * 12) : null;
+      let peak = slice[0];
+      let maxDd = 0;
+      slice.forEach((v) => { peak = Math.max(peak, v); maxDd = Math.min(maxDd, (v / peak - 1) * 100); });
+
+      return {
+        since: MARKET_DATA.labels[first],
+        currentLevel: endVal,
+        totalReturnPct: (endVal / slice[0] - 1) * 100,
+        cagrPct: cagr === null ? null : cagr * 100,
+        annVolPct: annVol === null ? null : annVol * 100,
+        sharpe: cagr !== null && annVol > 0 ? (cagr - RISK_FREE_RATE) / annVol : null,
+        maxDdPct: maxDd,
+        currentDrawdownAth
+      };
+    }
+
+    function getNormalizedWeights() {
+      let sum = 0;
+      ETF_CONFIG.forEach((e) => {
+        sum += Math.max(0, Number(state.portfolio[e.id].target) || 0);
+      });
+      const res = {};
+      ETF_CONFIG.forEach((e) => {
+        const raw = Math.max(0, Number(state.portfolio[e.id].target) || 0);
+        res[e.id] = sum > 0 ? (raw / sum) * 100 : 20;
+      });
+      return res;
+    }
+
+    // =========================================================================
+    // 6. RENDU DES 6 CUBES EN HAUT DE PAGE
+    // =========================================================================
+    function renderTopCubes() {
+      const container = document.getElementById('topCubesGrid');
+      const items = [
+        ...ETF_CONFIG.map((e) => ({
+          key: e.id,
+          title: e.name,
+          badge: e.ticker,
+          color: e.color,
+          isPortfolio: false
+        })),
+        {
+          key: 'PORTFOLIO',
+          title: 'Mon Portefeuille',
+          badge: 'PEA',
+          color: '#10b981',
+          isPortfolio: true
+        }
+      ];
+
+      container.innerHTML = items
+        .map((item) => {
+          const series = getSeriesInCurrency(item.key, state.currency);
+          const m = computeSeriesMetrics(series, state.startIndex);
+          const ddColor = m.currentDrawdownAth < -0.05 ? 'text-rose-400' : 'text-emerald-400';
+          const perfColor = m.totalReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          const levelDecimals = item.isPortfolio ? 1 : 2;
+          
+          const levelUnit = item.isPortfolio ? 'Base 100' : state.currency;
+
+          return `
+            <div class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${item.color};"></span>
+                    <span class="text-sm font-bold text-white truncate">${item.title}</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 shrink-0">
+                    ${item.badge}
+                  </span>
+                </div>
+
+                <div class="flex items-end justify-between gap-2 mt-3 tabular-nums">
+                  <div>
+                    <div class="text-[11px] text-slate-400">Niveau (${levelUnit})</div>
+                    <div class="text-xl font-extrabold text-white tracking-tight mt-0.5">
+                      ${fmtNum(m.currentLevel, levelDecimals)}
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <div class="text-[11px] text-slate-400">Repli / ATH</div>
+                    <div class="text-sm font-bold ${ddColor} mt-0.5">
+                      ${fmtSignedPct(m.currentDrawdownAth, 2)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="pt-2.5 mt-3 border-t border-slate-800/90 flex items-center justify-between text-xs tabular-nums">
+                <span class="text-slate-400">
+                  Sharpe : <strong class="text-white">${fmtNum(m.sharpe, 2)}</strong>
+                </span>
+                <span class="font-bold ${perfColor}">
+                  ${fmtSignedPct(m.totalReturnPct, 1)}
+                </span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 7. BLOC 1 : GRAPHIQUE COMPARATEUR & TABLEAU PERFORMANCES / SHARPE
+    // =========================================================================
+    function initTimelineControls() {
+      const sel = document.getElementById('startDateSelect');
+      const slider = document.getElementById('startMonthSlider');
+      const maxIdx = Math.max(1, MARKET_DATA.dates.length - 2);
+      slider.max = maxIdx;
+
+      sel.innerHTML = MARKET_DATA.dates
+        .slice(0, maxIdx + 1)
+        .map((d, i) => `<option value="${i}">${MARKET_DATA.labels[i]}</option>`)
+        .join('');
+
+      // Toggles de courbes
+      const toggleBox = document.getElementById('seriesToggleContainer');
+      const allSeriesMeta = [
+        ...ETF_CONFIG.map((e) => ({ key: e.id, label: `${e.name} (${e.ticker})`, color: e.color })),
+        { key: 'PORTFOLIO', label: 'Mon Portefeuille PEA', color: '#10b981' },
+        ...EXTRA_SERIES
+      ];
+
+      toggleBox.innerHTML = allSeriesMeta
+        .map(
+          (s) => `
+          <button
+            onclick="toggleSeriesVisibility('${s.key}')"
+            id="toggle-series-${s.key}"
+            class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-slate-950/90 border-slate-700 text-slate-200 ${state.visibleSeries[s.key] ? '' : 'opacity-40'}"
+          >
+            <span class="w-2 h-2 rounded-full" style="background:${s.color}"></span>
+            <span>${s.label}</span>
+          </button>
+        `
+        )
+        .join('');
+    }
+
+    function toggleSeriesVisibility(key) {
+      state.visibleSeries[key] = !state.visibleSeries[key];
+      const btn = document.getElementById(`toggle-series-${key}`);
+      if (state.visibleSeries[key]) {
+        btn.classList.remove('opacity-40');
+      } else {
+        btn.classList.add('opacity-40');
+      }
+      refreshHistoryViews();
+    }
+
+    function setChartMode(mode) {
+      state.chartMode = mode;
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      const active = document.getElementById(`mode-${mode}`);
+      if (active) {
+        active.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950';
+      }
+      renderMainChart();
+    }
+
+    function setStartIndex(idx) {
+      const maxIdx = MARKET_DATA.dates.length - 2;
+      state.startIndex = Math.max(0, Math.min(maxIdx, Number(idx)));
+      document.getElementById('startDateSelect').value = state.startIndex;
+      document.getElementById('startMonthSlider').value = state.startIndex;
+
+      const totalMonths = MARKET_DATA.dates.length - 1 - state.startIndex;
+      const yrs = Math.floor(totalMonths / 12);
+      const mos = totalMonths % 12;
+      document.getElementById('lblStartDate').textContent = MARKET_DATA.labels[state.startIndex];
+      document.getElementById('lblEndDate').textContent = MARKET_DATA.labels[MARKET_DATA.labels.length - 1];
+      document.getElementById('lblDuration').textContent =
+        yrs > 0 ? `${yrs} an${yrs > 1 ? 's' : ''}${mos > 0 ? ` ${mos} mois` : ''}` : `${mos} mois`;
+
+      renderTopCubes();
+      refreshHistoryViews();
+    }
+
+    function onSelectStartDate(val) {
+      setStartIndex(Number(val));
+    }
+
+    function onSliderStartDate(val) {
+      setStartIndex(Number(val));
+    }
+
+    function stepStartMonth(delta) {
+      setStartIndex(state.startIndex + delta);
+    }
+
+    function setStartDatePreset(preset) {
+      const len = MARKET_DATA.dates.length;
+      if (preset === '5Y') {
+        setStartIndex(Math.max(0, len - 1 - 60));
+        return;
+      }
+      if (preset === '1Y') {
+        setStartIndex(Math.max(0, len - 1 - 12));
+        return;
+      }
+      const found = MARKET_DATA.dates.indexOf(preset);
+      setStartIndex(found >= 0 ? found : 0);
+    }
+
+    function transformSeriesForChart(rawSlice, mode) {
+      const base = rawSlice.find((v) => v !== null);
+      let peak = base;
+      return rawSlice.map((v) => {
+        if (v === null) return null;
+        peak = Math.max(peak, v);
+        const out = mode === 'base100' ? (v / base) * 100
+          : mode === 'pct' ? (v / base - 1) * 100
+          : mode === 'drawdown' ? (v / peak - 1) * 100
+          : v;
+        return Number(out.toFixed(2));
+      });
+    }
+
+    function renderMainChart() {
+      const ctx = document.getElementById('mainHistoryChart').getContext('2d');
+      const start = historyStart();
+      const labelsSlice = MARKET_DATA.labels.slice(start);
+
+      const allMeta = [
+        ...ETF_CONFIG.map((e) => ({ key: e.id, label: `${e.name} (${e.ticker})`, color: e.color, dash: [] })),
+        { key: 'PORTFOLIO', label: 'Mon Portefeuille PEA', color: '#10b981', dash: [6, 3] },
+        ...EXTRA_SERIES.map((e) => ({ ...e, dash: [2, 2] }))
+      ];
+
+      const datasets = allMeta
+        .filter((m) => state.visibleSeries[m.key])
+        .map((m) => {
+          const full = getSeriesInCurrency(m.key, state.currency);
+          const slice = full.slice(start);
+          return {
+            label: m.label,
+            data: transformSeriesForChart(slice, state.chartMode),
+            borderColor: m.color,
+            backgroundColor: m.color + '20',
+            borderWidth: m.key === 'PORTFOLIO' ? 2.8 : 2,
+            borderDash: m.dash,
+            pointRadius: 0,
+            pointHoverRadius: 4,
+            tension: 0.2
+          };
+        });
+
+      if (mainChartInstance) mainChartInstance.destroy();
+      mainChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: { labels: labelsSlice, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#e2e8f0'
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: { color: '#94a3b8', maxTicksLimit: 10, font: { size: 11 } }
+            },
+            y: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: (v) =>
+                  state.chartMode === 'pct' || state.chartMode === 'drawdown' ? `${v} %` : v
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderPerfRiskTable() {
+      const tbody = document.getElementById('perfRiskTableBody');
+      const rowsMeta = [
+        ...ETF_CONFIG.map((e) => ({ key: e.id, name: e.name, badge: e.ticker, color: e.color, isPort: false })),
+        { key: 'PORTFOLIO', name: 'Mon Portefeuille Pondéré', badge: 'PEA', color: '#10b981', isPort: true },
+        ...EXTRA_SERIES
+      ].filter((r) => state.visibleSeries[r.key]);
+      const start = historyStart();
+
+      tbody.innerHTML = rowsMeta
+        .map((r) => {
+          const series = getSeriesInCurrency(r.key, state.currency);
+          const m = computeSeriesMetrics(series, start);
+          const perfCls = m.totalReturnPct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          const cagrCls = m.cagrPct >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          const sharpeCls =
+            m.sharpe >= 1 ? 'text-emerald-400' : m.sharpe >= 0.5 ? 'text-sky-300' : 'text-amber-300';
+
+          return `
+            <tr class="${r.isPort ? 'bg-emerald-950/20 font-semibold' : 'hover:bg-slate-800/35'}">
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${r.color}"></span>
+                  <span class="text-white font-semibold">${r.name}</span>
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-800 text-slate-300">${r.badge}</span>
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-right text-slate-400">${m.since}</td>
+              <td class="py-2.5 px-3 text-right font-bold ${perfCls}">${fmtSignedPct(m.totalReturnPct, 1)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold ${cagrCls}">${fmtSignedPct(m.cagrPct, 2)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-300">${fmtNum(m.annVolPct, 1)} %</td>
+              <td class="py-2.5 px-3 text-right font-bold ${sharpeCls}">${fmtNum(m.sharpe, 2)}</td>
+              <td class="py-2.5 px-3 text-right text-rose-400">${fmtSignedPct(m.maxDdPct, 1)}</td>
+              <td class="py-2.5 px-3 text-right text-slate-300">${fmtSignedPct(m.currentDrawdownAth, 1)}</td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 8. BLOC 2 : PORTEFEUILLE PEA & SUIVI PRU + MODÈLES
+    // =========================================================================
+    function applyAllocationModel(modelKey) {
+      const model = ALLOCATION_MODELS[modelKey];
+      if (!model) return;
+      state.activeModel = modelKey;
+      ETF_CONFIG.forEach((e) => {
+        state.portfolio[e.id].target = model.weights[e.id];
+      });
+      savePeaPrefs();
+      updateModelButtonsUI();
+      refreshAllPortfolioViews();
+    }
+
+    function normalizeTargetWeights() {
+      const norm = getNormalizedWeights();
+      ETF_CONFIG.forEach((e) => {
+        state.portfolio[e.id].target = Number(norm[e.id].toFixed(1));
+      });
+      savePeaPrefs();
+      refreshAllPortfolioViews();
+    }
+
+    function updateModelButtonsUI() {
+      document.querySelectorAll('.model-btn').forEach((btn) => {
+        btn.className = 'model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      const activeBtn = document.getElementById(`model-btn-${state.activeModel}`);
+      if (activeBtn) {
+        activeBtn.className = 'model-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500 text-slate-950';
+      }
+      const badge = document.getElementById('activeModelBadge');
+      if (badge && ALLOCATION_MODELS[state.activeModel]) {
+        badge.textContent = ALLOCATION_MODELS[state.activeModel].label;
+      }
+    }
+
+    function onPeaFieldChange(etfId, field, rawVal) {
+      const val = Math.max(0, parseFloat(rawVal) || 0);
+      state.portfolio[etfId][field] = val;
+      savePeaPrefs();
+      refreshAllPortfolioViews();
+    }
+
+    function renderPeaPortfolioTable() {
+      const tbody = document.getElementById('peaPortfolioTableBody');
+      let totalTarget = 0;
+      let totalShares = 0;
+      let totalInvested = 0;
+      let totalValue = 0;
+
+      ETF_CONFIG.forEach((e) => {
+        const row = state.portfolio[e.id];
+        totalTarget += row.target;
+        totalShares += row.shares;
+        totalInvested += row.shares * row.pru;
+        totalValue += row.shares * row.price;
+      });
+
+      const normWeights = getNormalizedWeights();
+
+      tbody.innerHTML = ETF_CONFIG.map((e) => {
+        const row = state.portfolio[e.id];
+        const invested = row.shares * row.pru;
+        const val = row.shares * row.price;
+        const pnl = val - invested;
+        const pnlPct = invested > 0 ? (pnl / invested) * 100 : 0;
+        const realWeight = totalValue > 0 ? (val / totalValue) * 100 : 0;
+
+        // Simulation du modèle sur le capital actuel
+        const targetWeight = normWeights[e.id];
+        const targetVal = totalValue * (targetWeight / 100);
+        const diffEur = targetVal - val;
+        const diffParts = row.price > 0 ? Math.round(diffEur / row.price) : 0;
+
+        const pnlColor = pnl > 0.005 ? 'text-emerald-400' : pnl < -0.005 ? 'text-rose-400' : 'text-slate-300';
+        const diffColor = diffEur > 1 ? 'text-emerald-400' : diffEur < -1 ? 'text-rose-400' : 'text-slate-400';
+
+        return `
+          <tr class="hover:bg-slate-800/30">
+            <td class="py-3 px-2.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${e.color}"></span>
+                <div>
+                  <div class="font-bold text-white">${e.ticker}</div>
+                  <div class="text-[11px] text-slate-400">${e.name}</div>
+                </div>
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-center">
+              <div class="inline-flex items-center bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">
+                <input type="number" min="0" max="100" step="1" value="${row.target}"
+                  onchange="onPeaFieldChange('${e.id}', 'target', this.value)"
+                  class="w-11 bg-transparent text-right text-xs font-bold text-white outline-none" />
+                <span class="text-slate-400 text-xs ml-1">%</span>
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-center">
+              <input type="number" min="0" step="1" value="${row.shares}"
+                onchange="onPeaFieldChange('${e.id}', 'shares', this.value)"
+                class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-center text-xs font-bold text-white outline-none" />
+            </td>
+            <td class="py-3 px-2.5 text-center">
+              <div class="inline-flex items-center bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">
+                <input type="number" min="0" step="0.01" value="${row.pru}"
+                  onchange="onPeaFieldChange('${e.id}', 'pru', this.value)"
+                  class="w-16 bg-transparent text-right text-xs font-bold text-white outline-none" />
+                <span class="text-slate-400 text-xs ml-1">€</span>
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-center">
+              <div class="inline-flex items-center bg-slate-950 border border-slate-700 rounded-lg px-2 py-1">
+                <input type="number" min="0" step="0.01" value="${row.price}"
+                  onchange="onPeaFieldChange('${e.id}', 'price', this.value)"
+                  class="w-16 bg-transparent text-right text-xs font-semibold text-sky-300 outline-none" />
+                <span class="text-slate-400 text-xs ml-1">€</span>
+              </div>
+            </td>
+            <td class="py-3 px-2.5 text-right text-slate-300">${fmtMoney(invested, 'EUR')}</td>
+            <td class="py-3 px-2.5 text-right font-bold text-white">${fmtMoney(val, 'EUR')}</td>
+            <td class="py-3 px-2.5 text-right">
+              <div class="font-bold ${pnlColor}">${fmtSignedMoney(pnl, 'EUR')}</div>
+              <div class="text-[11px] ${pnlColor}">${fmtSignedPct(pnlPct, 1)}</div>
+            </td>
+            <td class="py-3 px-2.5 text-right text-xs">
+              <span class="font-bold text-white">${fmtNum(realWeight, 1)}%</span>
+              <span class="text-slate-400"> / ${fmtNum(row.target, 0)}%</span>
+            </td>
+            <td class="py-3 px-2.5 text-right">
+              <div class="font-bold text-white">${fmtMoney(targetVal, 'EUR', 0)}</div>
+              <div class="text-[11px] ${diffColor}">
+                ${diffEur >= 0 ? '+' : ''}${fmtNum(diffEur, 0)} € (${diffParts >= 0 ? '+' : ''}${diffParts} p.)
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      const targetOk = Math.abs(totalTarget - 100) < 0.05;
+      document.getElementById('peaTotalTargetCell').innerHTML = `
+        <span class="px-2 py-0.5 rounded ${
+          targetOk ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
+        } text-xs">${fmtNum(totalTarget, 1)} %</span>
+      `;
+      document.getElementById('peaTotalSharesCell').textContent = fmtNum(totalShares, 0);
+      document.getElementById('peaTotalInvestedCell').textContent = fmtMoney(totalInvested, 'EUR');
+      document.getElementById('peaTotalValueCell').textContent = fmtMoney(totalValue, 'EUR');
+
+      const totalPnl = totalValue - totalInvested;
+      const totalPnlEl = document.getElementById('peaTotalPnlCell');
+      totalPnlEl.textContent = fmtSignedMoney(totalPnl, 'EUR');
+      totalPnlEl.className = `py-3 px-2.5 text-right ${
+        totalPnl > 0 ? 'text-emerald-400' : totalPnl < 0 ? 'text-rose-400' : 'text-slate-300'
+      }`;
+      document.getElementById('peaTotalSimulCell').textContent = fmtMoney(totalValue, 'EUR', 0);
+
+      // Mise à jour CAGR & Sharpe simulés du modèle sur la période sélectionnée
+      const portSeries = getSeriesInCurrency('PORTFOLIO', 'EUR');
+      const m = computeSeriesMetrics(portSeries, state.startIndex);
+      document.getElementById('modelSimulCagr').textContent = `${fmtSignedPct(m.cagrPct, 2)} / an`;
+      document.getElementById('modelSimulSharpe').textContent = fmtNum(m.sharpe, 2);
+    }
+
+    // =========================================================================
+    // 9. BLOC 3 : ASSISTANT SMART DCA & RÉÉQUILIBRAGE + UNDO
+    // =========================================================================
+    let lastComputedOrders = [];
+
+    function setAssistantTab(tab) {
+      state.assistantTab = tab;
+      const tabDca = document.getElementById('tabDcaBtn');
+      const tabReb = document.getElementById('tabRebalBtn');
+      const smartBanner = document.getElementById('smartDcaBanner');
+      const rebalSwitch = document.getElementById('rebalModeSwitch');
+      const budgetWrap = document.getElementById('dcaAmountWrapper');
+
+      if (tab === 'dca') {
+        tabDca.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white border border-slate-600 shadow-sm';
+        tabReb.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white';
+        smartBanner.classList.remove('hidden');
+        rebalSwitch.classList.add('hidden');
+        budgetWrap.classList.remove('hidden');
+      } else {
+        tabReb.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-white border border-slate-600 shadow-sm';
+        tabDca.className = 'px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white';
+        smartBanner.classList.add('hidden');
+        rebalSwitch.classList.remove('hidden');
+        budgetWrap.classList.toggle('hidden', state.rebalanceMode === 'exact');
+      }
+      renderAssistantTable();
+    }
+
+    function setRebalanceMode(mode) {
+      state.rebalanceMode = mode;
+      const bBuy = document.getElementById('btnRebalBuyOnly');
+      const bEx = document.getElementById('btnRebalExact');
+      const budgetWrap = document.getElementById('dcaAmountWrapper');
+
+      if (mode === 'buyOnly') {
+        bBuy.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500 text-slate-950';
+        bEx.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white';
+        budgetWrap.classList.remove('hidden');
+      } else {
+        bEx.className = 'px-2.5 py-1 rounded-md text-xs font-semibold bg-sky-500 text-slate-950';
+        bBuy.className = 'px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white';
+        budgetWrap.classList.add('hidden');
+      }
+      renderAssistantTable();
+    }
+
+    function renderAssistantTable() {
+      const tbody = document.getElementById('assistantOrdersTableBody');
+      const budget = Math.max(0, parseFloat(document.getElementById('dcaBudgetInput').value) || 0);
+      const normWeights = getNormalizedWeights();
+
+      let totalCurrentVal = 0;
+      ETF_CONFIG.forEach((e) => {
+        totalCurrentVal += state.portfolio[e.id].shares * state.portfolio[e.id].price;
+      });
+
+      const orders = [];
+
+      if (state.assistantTab === 'dca') {
+        document.getElementById('asstCol2Header').textContent = 'Poids Appliqué';
+        document.getElementById('asstCol3Header').textContent = 'Budget Théorique';
+
+        const isSmart = document.getElementById('smartDcaCheckbox').checked;
+        const intensity = parseFloat(document.getElementById('smartDcaIntensity').value) || 3;
+
+        // Calcul des poids Smart DCA (pondération au drawdown ATH)
+        const rawScores = {};
+        let scoreSum = 0;
+        ETF_CONFIG.forEach((e) => {
+          const baseW = normWeights[e.id];
+          let mult = 1;
+          if (isSmart) {
+            const s = getSeriesInCurrency(e.id, 'EUR');
+            const m = computeSeriesMetrics(s, 0);
+            const ddAbs = Math.abs(Math.min(0, m.currentDrawdownAth)) / 100;
+            mult = 1 + ddAbs * intensity;
+          }
+          rawScores[e.id] = baseW * mult;
+          scoreSum += rawScores[e.id];
+        });
+
+        ETF_CONFIG.forEach((e) => {
+          const row = state.portfolio[e.id];
+          const baseW = normWeights[e.id];
+          const appliedW = scoreSum > 0 ? (rawScores[e.id] / scoreSum) * 100 : baseW;
+          const theoBudget = budget * (appliedW / 100);
+          const partsDelta = row.price > 0 ? Math.floor(theoBudget / row.price) : 0;
+          const realAmount = partsDelta * row.price;
+
+          const newShares = row.shares + partsDelta;
+          const newPru =
+            newShares > 0 ? (row.shares * row.pru + realAmount) / newShares : row.pru;
+
+          orders.push({
+            etf: e,
+            col2Main: `${fmtNum(appliedW, 1)} %`,
+            col2Sub: `${appliedW - baseW >= 0 ? '+' : ''}${fmtNum(appliedW - baseW, 1)} pts`,
+            col2SubPositive: appliedW >= baseW,
+            col3: fmtMoney(theoBudget, 'EUR'),
+            partsDelta,
+            realAmount,
+            newPru
+          });
+        });
+      } else {
+        // Mode Rééquilibrage
+        document.getElementById('asstCol2Header').textContent = 'Cible / Réel';
+        document.getElementById('asstCol3Header').textContent = 'Écart Cible (€)';
+
+        if (state.rebalanceMode === 'buyOnly') {
+          const futureTotal = totalCurrentVal + budget;
+          const deficits = {};
+          let deficitSum = 0;
+
+          ETF_CONFIG.forEach((e) => {
+            const row = state.portfolio[e.id];
+            const curVal = row.shares * row.price;
+            const targetVal = futureTotal * (normWeights[e.id] / 100);
+            const def = Math.max(0, targetVal - curVal);
+            deficits[e.id] = def;
+            deficitSum += def;
+          });
+
+          ETF_CONFIG.forEach((e) => {
+            const row = state.portfolio[e.id];
+            const curVal = row.shares * row.price;
+            const realW = totalCurrentVal > 0 ? (curVal / totalCurrentVal) * 100 : 0;
+            const allocBudget = deficitSum > 0 ? budget * (deficits[e.id] / deficitSum) : 0;
+            const partsDelta = row.price > 0 ? Math.floor(allocBudget / row.price) : 0;
+            const realAmount = partsDelta * row.price;
+            const newShares = row.shares + partsDelta;
+            const newPru =
+              newShares > 0 ? (row.shares * row.pru + realAmount) / newShares : row.pru;
+
+            orders.push({
+              etf: e,
+              col2Main: `${fmtNum(normWeights[e.id], 1)} %`,
+              col2Sub: `Réel : ${fmtNum(realW, 1)} %`,
+              col2SubPositive: realW <= normWeights[e.id],
+              col3: fmtSignedMoney(deficits[e.id], 'EUR'),
+              partsDelta,
+              realAmount,
+              newPru
+            });
+          });
+        } else {
+          // Achat + Vente (Exact)
+          ETF_CONFIG.forEach((e) => {
+            const row = state.portfolio[e.id];
+            const curVal = row.shares * row.price;
+            const realW = totalCurrentVal > 0 ? (curVal / totalCurrentVal) * 100 : 0;
+            const targetVal = totalCurrentVal * (normWeights[e.id] / 100);
+            const diffEur = targetVal - curVal;
+            const partsDelta = row.price > 0 ? Math.round(diffEur / row.price) : 0;
+            const realAmount = partsDelta * row.price;
+            const newShares = Math.max(0, row.shares + partsDelta);
+            const newPru =
+              partsDelta > 0 && newShares > 0
+                ? (row.shares * row.pru + realAmount) / newShares
+                : row.pru;
+
+            orders.push({
+              etf: e,
+              col2Main: `${fmtNum(normWeights[e.id], 1)} %`,
+              col2Sub: `Réel : ${fmtNum(realW, 1)} %`,
+              col2SubPositive: diffEur >= 0,
+              col3: fmtSignedMoney(diffEur, 'EUR'),
+              partsDelta,
+              realAmount,
+              newPru
+            });
+          });
+        }
+      }
+
+      lastComputedOrders = orders;
+
+      let totalExecuted = 0;
+      orders.forEach((o) => {
+        if (o.realAmount > 0) totalExecuted += o.realAmount;
+      });
+
+      tbody.innerHTML = orders
+        .map((o) => {
+          const badgeCls =
+            o.partsDelta > 0
+              ? 'bg-sky-500/20 text-sky-300 border-sky-400/35'
+              : o.partsDelta < 0
+              ? 'bg-rose-500/20 text-rose-300 border-rose-400/35'
+              : 'bg-slate-800 text-slate-400 border-slate-700';
+
+          const sign = o.partsDelta > 0 ? '+' : '';
+          const partWord = Math.abs(o.partsDelta) > 1 ? 'parts' : 'part';
+
+          return `
+            <tr class="hover:bg-slate-800/30">
+              <td class="py-3 px-3">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full" style="background:${o.etf.color}"></span>
+                  <span class="font-bold text-white">${o.etf.ticker}</span>
+                  <span class="text-xs text-slate-400">@ ${fmtMoney(state.portfolio[o.etf.id].price, 'EUR')}</span>
+                </div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-bold text-white">${o.col2Main}</div>
+                <div class="text-[11px] ${o.col2SubPositive ? 'text-emerald-400' : 'text-slate-400'}">${o.col2Sub}</div>
+              </td>
+              <td class="py-3 px-3 text-right text-slate-300">${o.col3}</td>
+              <td class="py-3 px-3 text-center">
+                <span class="inline-block px-3 py-1 rounded-full border text-xs font-bold ${badgeCls}">
+                  ${sign}${o.partsDelta} ${partWord}
+                </span>
+              </td>
+              <td class="py-3 px-3 text-right font-bold text-white">${fmtMoney(o.realAmount, 'EUR')}</td>
+              <td class="py-3 px-3 text-right text-slate-300">${fmtMoney(o.newPru, 'EUR')}</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      document.getElementById('asstTotalExecuted').textContent = fmtMoney(totalExecuted, 'EUR');
+      const remainder =
+        state.assistantTab === 'rebalance' && state.rebalanceMode === 'exact'
+          ? 0
+          : Math.max(0, budget - totalExecuted);
+      document.getElementById('asstCashRemainder').textContent = fmtMoney(remainder, 'EUR');
+    }
+
+    function applyAssistantOrdersToPortfolio() {
+      const hasAction = lastComputedOrders.some((o) => o.partsDelta !== 0);
+      if (!hasAction) return;
+
+      if (!confirm('Mettre à jour les parts et PRU de ton portefeuille avec ces ordres ?')) return;
+
+      // Sauvegarde snapshot pour Undo
+      localStorage.setItem(LS_KEYS.PEA_UNDO, JSON.stringify(state.portfolio));
+
+      lastComputedOrders.forEach((o) => {
+        const row = state.portfolio[o.etf.id];
+        if (o.partsDelta > 0) {
+          const newShares = row.shares + o.partsDelta;
+          row.pru =
+            newShares > 0
+              ? Number(((row.shares * row.pru + o.partsDelta * row.price) / newShares).toFixed(4))
+              : row.pru;
+          row.shares = newShares;
+        } else if (o.partsDelta < 0) {
+          row.shares = Math.max(0, row.shares + o.partsDelta);
+        }
+      });
+
+      savePeaPrefs();
+      updateUndoButtonState();
+      refreshAllPortfolioViews();
+    }
+
+    function undoLastPortfolioUpdate() {
+      const rawSnap = localStorage.getItem(LS_KEYS.PEA_UNDO);
+      if (!rawSnap) return;
+      try {
+        const snap = JSON.parse(rawSnap);
+        ETF_CONFIG.forEach((e) => {
+          if (snap[e.id]) {
+            state.portfolio[e.id] = snap[e.id];
+          }
+        });
+        localStorage.removeItem(LS_KEYS.PEA_UNDO);
+        savePeaPrefs();
+        updateUndoButtonState();
+        refreshAllPortfolioViews();
+      } catch (e) {
+        console.warn('Erreur Undo:', e);
+      }
+    }
+
+    function updateUndoButtonState() {
+      const btn = document.getElementById('undoOrdersBtn');
+      const hasUndo = Boolean(localStorage.getItem(LS_KEYS.PEA_UNDO));
+      btn.disabled = !hasUndo;
+    }
+
+    // =========================================================================
+    // 10. BLOC 4 : SIMULATEUR DE STRESS-TEST HISTORIQUE
+    // =========================================================================
+    function renderStressTests() {
+      let totalVal = 0;
+      ETF_CONFIG.forEach((e) => {
+        totalVal += state.portfolio[e.id].shares * state.portfolio[e.id].price;
+      });
+      document.getElementById('stressBaseValueLbl').textContent = fmtMoney(totalVal, 'EUR', 0);
+
+      const scenarios = [
+        { name: 'Bulle Internet (2000–2002)', start: '2000-08', end: '2003-03' },
+        { name: 'Crise Financière (2007–2009)', start: '2007-10', end: '2009-02' },
+        { name: 'Krach Covid-19 (Fév.–Mars 2020)', start: '2020-01', end: '2020-03' },
+        { name: 'Inflation & Taux (2022)', start: '2021-11', end: '2022-09' }
+      ];
+
+      const candidates = [
+        ['ton portefeuille', getSeriesInCurrency('PORTFOLIO', 'EUR')],
+        ['indice S&P 500 en €', getSeriesInCurrency('SP500', 'EUR')]
+      ];
+
+      document.getElementById('stressTestGrid').innerHTML = scenarios
+        .map((sc) => {
+          const i1 = MARKET_DATA.dates.indexOf(sc.start);
+          const i2 = MARKET_DATA.dates.indexOf(sc.end);
+          const found = i1 >= 0 && i2 > i1 && candidates.find(([, v]) => v[i1] !== null && v[i2] !== null);
+          let body = '<div class="text-xs text-slate-400">Historique indisponible sur cette période.</div>';
+          if (found) {
+            const [source, v] = found;
+            const ddPct = (v[i2] / v[i1] - 1) * 100;
+            const lossEur = totalVal * (ddPct / 100);
+            body = `
+              <div class="text-xl font-extrabold text-rose-400">${fmtSignedPct(ddPct, 1)}</div>
+              <div class="text-[11px] text-slate-400">Calculé sur : ${source}</div>
+              <div class="text-xs text-slate-400 flex justify-between pt-1 border-t border-slate-800/80">
+                <span>Impact : <strong class="text-rose-300">${fmtSignedMoney(lossEur, 'EUR', 0)}</strong></span>
+                <span>Reste : <strong class="text-slate-200">${fmtMoney(totalVal + lossEur, 'EUR', 0)}</strong></span>
+              </div>`;
+          }
+          return `<div class="bg-slate-900/85 border border-slate-800 rounded-xl p-4 space-y-2"><div class="text-xs font-bold text-slate-200">${sc.name}</div>${body}</div>`;
+        })
+        .join('');
+    }
+
+    // =========================================================================
+    // 11. BLOC 5 : PATRIMOINE GLOBAL CONSOLIDÉ (PEA + AV + LIVRET A)
+    // =========================================================================
+    const AV_TYPES = ['Fonds euros', 'Unités de compte', 'SCPI / immobilier', 'Autre'];
+    let avDonutInstance = null;
+    let simChartInstance = null;
+    const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+    const sum = (list, f) => list.reduce((a, r) => a + f(r), 0);
+
+    function initGlobalWealthInputs() {
+      const g = state.globalWealth;
+      const cell = (list, i, f, v, type = 'number') =>
+        `<td class="py-1 px-2"><input type="${type}" ${type === 'number' ? 'step="any" min="0"' : ''} value="${esc(v)}" onchange="editLine('${list}',${i},'${f}',this.value)"
+          class="${type === 'text' ? 'w-40' : 'w-24 text-right'} bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white outline-none"></td>`;
+      const del = (list, i) => `<td><button onclick="removeLine('${list}',${i})" class="text-slate-400 hover:text-rose-400" aria-label="Supprimer">✕</button></td>`;
+      document.getElementById('avBody').innerHTML = g.av.map((r, i) => `<tr>${cell('av', i, 'name', r.name, 'text')}
+        <td class="px-2"><select onchange="editLine('av',${i},'type',this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white">
+          ${AV_TYPES.map((t) => `<option ${t === r.type ? 'selected' : ''}>${t}</option>`).join('')}</select></td>
+        ${cell('av', i, 'paid', r.paid)}${cell('av', i, 'value', r.value)}${cell('av', i, 'rate', r.rate)}${del('av', i)}</tr>`).join('');
+      document.getElementById('livBody').innerHTML = g.liv.map((r, i) =>
+        `<tr>${cell('liv', i, 'name', r.name, 'text')}${cell('liv', i, 'paid', r.paid)}${cell('liv', i, 'value', r.value)}${cell('liv', i, 'rate', r.rate)}${del('liv', i)}</tr>`).join('');
+      document.getElementById('wPeaYield').value = g.peaYield;
+      document.getElementById('rfInput').value = g.riskFree;
+      RISK_FREE_RATE = g.riskFree / 100;
+      ['Start', 'Monthly', 'Years', 'Rate'].forEach((k) => { document.getElementById('s' + k).value = g.sim[k.toLowerCase()]; });
+    }
+
+    function editLine(list, i, field, value) {
+      state.globalWealth[list][i][field] = field === 'name' || field === 'type' ? value : num(value);
+      saveGlobalWealthPrefs();
+      renderGlobalWealthSection();
+    }
+    function addLine(list) {
+      state.globalWealth[list].push({ name: list === 'av' ? 'Nouveau support' : 'Nouveau livret', type: 'Unités de compte', paid: 0, value: 0, rate: 0 });
+      saveGlobalWealthPrefs();
+      initGlobalWealthInputs();
+    }
+    function removeLine(list, i) {
+      if (!confirm('Supprimer cette ligne ?')) return;
+      state.globalWealth[list].splice(i, 1);
+      saveGlobalWealthPrefs();
+      initGlobalWealthInputs();
+      renderGlobalWealthSection();
+    }
+    function onPeaYield(v) {
+      state.globalWealth.peaYield = parseFloat(v) || 0;
+      saveGlobalWealthPrefs();
+      renderGlobalWealthSection();
+    }
+    function onRiskFree(v) {
+      state.globalWealth.riskFree = num(v);
+      RISK_FREE_RATE = num(v) / 100;
+      saveGlobalWealthPrefs();
+      renderTopCubes();
+      renderPerfRiskTable();
+      renderPeaPortfolioTable();
+    }
+
+    function onSim() {
+      applyWealth({ sim: { start: document.getElementById('sStart').value, monthly: document.getElementById('sMonthly').value, years: document.getElementById('sYears').value, rate: document.getElementById('sRate').value } });
+      saveGlobalWealthPrefs();
+      initGlobalWealthInputs();
+      renderSimulator();
+    }
+function simulate(start, monthly, years, rate){
+  const i = Math.pow(1+rate/100, 1/12)-1, out=[start];
+  let v=start;
+  for(let m=1;m<=years*12;m++){ v = v*(1+i)+monthly; if(m%12===0) out.push(v); }
+  return out;
+}
+    function renderSimulator() {
+      const { start: s0, monthly, years, rate } = state.globalWealth.sim;
+      const start = s0 === '' ? sum(ETF_CONFIG, (e) => state.portfolio[e.id].shares * state.portfolio[e.id].price) : s0;
+      const paid = Array.from({ length: years + 1 }, (_, y) => start + monthly * 12 * y);
+      const scen = [rate - 3, rate, rate + 3].map((r) => ({ r, v: simulate(start, monthly, years, r) }));
+      const card = (label, value) => `<div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">${label}</div><div class="text-lg font-bold text-white">${value}</div></div>`;
+      document.getElementById('simCards').innerHTML = card('Total versé', fmtMoney(paid[years], 'EUR', 0)) +
+        scen.map((x) => card(`À ${fmtNum(x.r, 1)} % / an`, fmtMoney(x.v[years], 'EUR', 0))).join('');
+      if (simChartInstance) simChartInstance.destroy();
+      const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0 });
+      simChartInstance = new Chart(document.getElementById('simChart'), {
+        type: 'line',
+        data: { labels: paid.map((_, y) => `${y} an${y > 1 ? 's' : ''}`), datasets: [line('Versé', paid, '#94a3b8'), ...scen.map((x, i) => line(`${fmtNum(x.r, 1)} %`, x.v, ['#fb7185', '#38bdf8', '#34d399'][i]))] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#e2e8f0' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+      });
+    }
+
+    function renderGlobalWealthSection() {
+      let peaInvested = 0;
+      let peaValue = 0;
+      ETF_CONFIG.forEach((e) => {
+        peaInvested += state.portfolio[e.id].shares * state.portfolio[e.id].pru;
+        peaValue += state.portfolio[e.id].shares * state.portfolio[e.id].price;
+      });
+
+      const g = state.globalWealth;
+      const peaYield = g.peaYield;
+      const avInv = sum(g.av, (r) => r.paid);
+      const avVal = sum(g.av, (r) => r.value);
+      const avIncome = sum(g.av, (r) => (r.value * r.rate) / 100);
+      const avYld = avVal > 0 ? (avIncome / avVal) * 100 : 0;
+      const livInv = sum(g.liv, (r) => r.paid);
+      const livVal = sum(g.liv, (r) => r.value);
+      const livIncome = sum(g.liv, (r) => (r.value * r.rate) / 100);
+      const livYld = livVal > 0 ? (livIncome / livVal) * 100 : 0;
+      [['wAvInvested', fmtMoney(avInv)], ['wAvValue', fmtMoney(avVal)], ['wAvYield', `${fmtNum(avYld)} %`],
+       ['wLivretInvested', fmtMoney(livInv)], ['wLivretValue', fmtMoney(livVal)], ['wLivretYield', `${fmtNum(livYld)} %`]]
+        .forEach(([id, t]) => { document.getElementById(id).textContent = t; });
+
+      const byType = AV_TYPES.map((t) => sum(g.av.filter((r) => r.type === t), (r) => r.value));
+      if (avDonutInstance) avDonutInstance.destroy();
+      avDonutInstance = new Chart(document.getElementById('avDonutChart'), {
+        type: 'doughnut',
+        data: { labels: AV_TYPES, datasets: [{ data: byType, backgroundColor: ['#c084fc', '#38bdf8', '#fbbf24', '#94a3b8'], borderColor: '#0f172a' }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e2e8f0' } } } }
+      });
+
+      const totalWealth = peaValue + avVal + livVal;
+      const totalInvested = peaInvested + avInv + livInv;
+      const totalGain = totalWealth - totalInvested;
+
+      const estAnnualIncome =
+        peaValue * (peaYield / 100) + avVal * (avYld / 100) + livVal * (livYld / 100);
+      const weightedYield = totalWealth > 0 ? (estAnnualIncome / totalWealth) * 100 : 0;
+
+      document.getElementById('wealthTotalCard').textContent = fmtMoney(totalWealth, 'EUR');
+      document.getElementById('wealthWeightedYieldSub').textContent =
+        `Rendement moyen pondéré : ${fmtNum(weightedYield, 2)} % / an`;
+
+      document.getElementById('wealthInvestedCard').textContent = fmtMoney(totalInvested, 'EUR');
+      const gainEl = document.getElementById('wealthGainCard');
+      gainEl.textContent = fmtSignedMoney(totalGain, 'EUR');
+      gainEl.className = `text-2xl font-bold mt-1 ${totalGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('wealthAnnualIncomeSub').textContent =
+        `Gain annuel estimé : +${fmtMoney(estAnnualIncome, 'EUR')} / an`;
+
+      // Mise à jour tableau
+      const peaGain = peaValue - peaInvested;
+      document.getElementById('wPeaInvested').textContent = fmtMoney(peaInvested, 'EUR');
+      document.getElementById('wPeaValue').textContent = fmtMoney(peaValue, 'EUR');
+      const wPeaGainEl = document.getElementById('wPeaGain');
+      wPeaGainEl.textContent = fmtSignedMoney(peaGain, 'EUR');
+      wPeaGainEl.className = `py-3 px-3 text-right font-semibold ${peaGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const avGain = avVal - avInv;
+      const wAvGainEl = document.getElementById('wAvGain');
+      wAvGainEl.textContent = fmtSignedMoney(avGain, 'EUR');
+      wAvGainEl.className = `py-3 px-3 text-right font-semibold ${avGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const livGain = livVal - livInv;
+      const wLivGainEl = document.getElementById('wLivretGain');
+      wLivGainEl.textContent = fmtSignedMoney(livGain, 'EUR');
+      wLivGainEl.className = `py-3 px-3 text-right font-semibold ${livGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const wPea = totalWealth > 0 ? (peaValue / totalWealth) * 100 : 0;
+      const wAv = totalWealth > 0 ? (avVal / totalWealth) * 100 : 0;
+      const wLiv = totalWealth > 0 ? (livVal / totalWealth) * 100 : 0;
+
+      document.getElementById('wPeaWeight').textContent = `${fmtNum(wPea, 1)} %`;
+      document.getElementById('wAvWeight').textContent = `${fmtNum(wAv, 1)} %`;
+      document.getElementById('wLivretWeight').textContent = `${fmtNum(wLiv, 1)} %`;
+
+      // Graphique Anneau
+      const ctx = document.getElementById('wealthDonutChart').getContext('2d');
+      if (wealthDonutInstance) wealthDonutInstance.destroy();
+      const chartData = totalWealth > 0 ? [peaValue, avVal, livVal] : [0, 0, 0];
+
+      wealthDonutInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['PEA (Actions)', 'Assurance-Vie', 'Livret A / Précaution'],
+          datasets: [
+            {
+              data: chartData,
+              backgroundColor: ['#38bdf8', '#c084fc', '#34d399'],
+              borderColor: '#0f172a',
+              borderWidth: 2
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '66%',
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      document.getElementById('wealthDonutLegend').innerHTML = `
+        <div class="flex justify-between"><span class="text-sky-400">● PEA Actions</span><strong class="text-white">${fmtNum(wPea, 1)} %</strong></div>
+        <div class="flex justify-between"><span class="text-purple-400">● Assurance-Vie</span><strong class="text-white">${fmtNum(wAv, 1)} %</strong></div>
+        <div class="flex justify-between"><span class="text-emerald-400">● Livret A</span><strong class="text-white">${fmtNum(wLiv, 1)} %</strong></div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. BLOC 6 : MÉTAUX PRÉCIEUX (OR & ARGENT AU GRAMME DEPUIS 2000)
+    // =========================================================================
+    function getMetalGramSeries(metal, currency) {
+      const len = MARKET_DATA.dates.length;
+      const out = new Array(len);
+      const rawOz =
+        metal === 'GOLD' ? MARKET_DATA.series.GOLD_USD_OZ : MARKET_DATA.series.SILVER_USD_OZ;
+
+      for (let i = 0; i < len; i++) {
+        const fx = MARKET_DATA.series.eurusd[i];
+        const usdPerGram = rawOz[i] === null ? null : rawOz[i] / TROY_OZ_TO_GRAMS;
+        out[i] = usdPerGram === null || currency === 'USD' ? usdPerGram : fx ? usdPerGram / fx : null;
+      }
+      return out;
+    }
+
+    function initMetalsControls() {
+      const sel = document.getElementById('metalsStartSelect');
+      const slider = document.getElementById('metalsMonthSlider');
+      const maxIdx = Math.max(1, MARKET_DATA.dates.length - 2);
+      slider.max = maxIdx;
+      sel.innerHTML = MARKET_DATA.dates
+        .slice(0, maxIdx + 1)
+        .map((d, i) => `<option value="${i}">${MARKET_DATA.labels[i]}</option>`)
+        .join('');
+    }
+
+    function setMetalsMode(mode) {
+      state.metalsMode = mode;
+      document.querySelectorAll('.mmode-btn').forEach((b) => {
+        b.className = 'mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700';
+      });
+      const active = document.getElementById(`mmode-${mode}`);
+      if (active) {
+        active.className = 'mmode-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-400 text-slate-950';
+      }
+      renderMetalsSection();
+    }
+
+    function setMetalsStartIndex(idx) {
+      const maxIdx = MARKET_DATA.dates.length - 2;
+      state.metalsStartIndex = Math.max(0, Math.min(maxIdx, Number(idx)));
+      document.getElementById('metalsStartSelect').value = state.metalsStartIndex;
+      document.getElementById('metalsMonthSlider').value = state.metalsStartIndex;
+
+      const totalMonths = MARKET_DATA.dates.length - 1 - state.metalsStartIndex;
+      const yrs = Math.floor(totalMonths / 12);
+      const mos = totalMonths % 12;
+      document.getElementById('lblMetalsStart').textContent = MARKET_DATA.labels[state.metalsStartIndex];
+      document.getElementById('lblMetalsEnd').textContent = MARKET_DATA.labels[MARKET_DATA.labels.length - 1];
+      document.getElementById('lblMetalsDuration').textContent =
+        yrs > 0 ? `${yrs} an${yrs > 1 ? 's' : ''}${mos > 0 ? ` ${mos} mois` : ''}` : `${mos} mois`;
+
+      renderMetalsSection();
+    }
+
+    function onSelectMetalsStart(val) {
+      setMetalsStartIndex(Number(val));
+    }
+
+    function onSliderMetalsStart(val) {
+      setMetalsStartIndex(Number(val));
+    }
+
+    function stepMetalsMonth(delta) {
+      setMetalsStartIndex(state.metalsStartIndex + delta);
+    }
+
+    function setMetalsPreset(preset) {
+      const len = MARKET_DATA.dates.length;
+      if (preset === '5Y') {
+        setMetalsStartIndex(Math.max(0, len - 1 - 60));
+        return;
+      }
+      if (preset === '1Y') {
+        setMetalsStartIndex(Math.max(0, len - 1 - 12));
+        return;
+      }
+      const found = MARKET_DATA.dates.indexOf(preset);
+      setMetalsStartIndex(found >= 0 ? found : 0);
+    }
+
+    function renderMetalsSection() {
+      const goldSeries = getMetalGramSeries('GOLD', state.currency);
+      const silverSeries = getMetalGramSeries('SILVER', state.currency);
+      const gm = computeSeriesMetrics(goldSeries, state.metalsStartIndex);
+      const sm = computeSeriesMetrics(silverSeries, state.metalsStartIndex);
+      const unit = state.currency === 'USD' ? '$/g' : '€/g';
+
+      document.getElementById('goldGramPriceLbl').textContent = `${fmtNum(gm.currentLevel, 2)} ${unit}`;
+      document.getElementById('goldGramSubLbl').textContent =
+        `Perf. période : ${fmtSignedPct(gm.totalReturnPct, 1)} | Repli ATH : ${fmtSignedPct(gm.currentDrawdownAth, 1)}`;
+
+      document.getElementById('silverGramPriceLbl').textContent = `${fmtNum(sm.currentLevel, 2)} ${unit}`;
+      document.getElementById('silverGramSubLbl').textContent =
+        `Perf. période : ${fmtSignedPct(sm.totalReturnPct, 1)} | Repli ATH : ${fmtSignedPct(sm.currentDrawdownAth, 1)}`;
+
+      const ctx = document.getElementById('metalsHistoryChart').getContext('2d');
+      const labelsSlice = MARKET_DATA.labels.slice(state.metalsStartIndex);
+      const modeForTransform = state.metalsMode === 'price' ? 'raw' : state.metalsMode;
+
+      const goldData = transformSeriesForChart(goldSeries.slice(state.metalsStartIndex), modeForTransform);
+      const silverData = transformSeriesForChart(silverSeries.slice(state.metalsStartIndex), modeForTransform);
+
+      const isPriceMode = state.metalsMode === 'price';
+
+      if (metalsChartInstance) metalsChartInstance.destroy();
+      metalsChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labelsSlice,
+          datasets: [
+            {
+              label: `Or Fin (${unit})`,
+              data: goldData,
+              borderColor: '#fbbf24',
+              backgroundColor: 'rgba(251, 191, 36, 0.15)',
+              borderWidth: 2.3,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2,
+              yAxisID: 'y'
+            },
+            {
+              label: `Argent Fin (${unit})`,
+              data: silverData,
+              borderColor: '#cbd5e1',
+              backgroundColor: 'rgba(203, 213, 225, 0.15)',
+              borderWidth: 2,
+              pointRadius: 0,
+              pointHoverRadius: 4,
+              tension: 0.2,
+              yAxisID: isPriceMode ? 'y1' : 'y'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: {
+              labels: { color: '#e2e8f0', font: { size: 12 } }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
+              borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: { color: '#94a3b8', maxTicksLimit: 10, font: { size: 11 } }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: {
+                color: '#fbbf24',
+                font: { size: 11 },
+                callback: (v) =>
+                  state.metalsMode === 'pct' || state.metalsMode === 'drawdown'
+                    ? `${v} %`
+                    : isPriceMode
+                    ? `${v} ${unit}`
+                    : v
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: isPriceMode,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                color: '#cbd5e1',
+                font: { size: 11 },
+                callback: (v) => `${v} ${unit}`
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 13. FLUX TEMPS RÉEL : GOOGLE SHEETS CSV + RELAIS YAHOO FINANCE
+    // =========================================================================
+    function toggleGsheetPanel() {
+      const panel = document.getElementById('gsheetConfigPanel');
+      panel.classList.toggle('hidden');
+    }
+
+    function saveAndTestGsheetUrl() {
+      localStorage.setItem(LS_KEYS.GSHEET_URL, document.getElementById('gsheetUrlInput').value.trim());
+      localStorage.setItem(LS_KEYS.HIST_URL, document.getElementById('histUrlInput').value.trim());
+      refreshMarketData();
+    }
+
+    async function refreshMarketData() {
+      const diag = document.getElementById('gsheetDiagText');
+      const coursUrl = document.getElementById('gsheetUrlInput').value.trim();
+      const histUrl = document.getElementById('histUrlInput').value.trim();
+      const lines = [];
+      let problem = false;
+      diag.textContent = 'Lecture du Google Sheet…';
+
+      // en cas d'échec, on garde les dernières données lues
+      if (histUrl) {
+        try {
+          const h = readHistory(await fetchCsv(histUrl));
+          if (!Object.keys(h).length) throw new Error('aucune série reconnue');
+          HISTORY = h;
+          const missing = HIST_NAMES.filter((k) => !h[k]);
+          lines.push('✓ Historique lu : ' + HIST_NAMES.filter((k) => h[k]).join(', '));
+          if (missing.length) { problem = true; lines.push('⚠ Historique absent pour : ' + missing.join(', ')); }
+        } catch (e) { problem = true; lines.push('⚠ Historique illisible : ' + e.message); }
+      } else { problem = true; lines.push('⚠ Ajoute le lien de l\'onglet « Historique ».'); }
+
+      if (coursUrl) {
+        try {
+          SHEET = readPrices(await fetchCsv(coursUrl));
+          const today = new Date().toISOString().slice(0, 10);
+          if (!SHEET.OR && SHEET.GLD) SHEET.OR = SHEET.GLD / ozPerShare(today, '2004-11-18', 0.1, 0.004);
+          if (!SHEET.ARGENT && SHEET.SLV) SHEET.ARGENT = SHEET.SLV / ozPerShare(today, '2006-04-28', 1, 0.005);
+          ETF_CONFIG.forEach((e) => { if (SHEET[e.id]) state.portfolio[e.id].price = SHEET[e.id]; });
+          const missing = ETF_CONFIG.filter((e) => !SHEET[e.id]).map((e) => e.id);
+          lines.push('✓ Cours du jour lus : ' + (Object.keys(SHEET).join(', ') || 'aucun'));
+          if (missing.length) { problem = true; lines.push('⚠ Cours du jour absent pour : ' + missing.join(', ')); }
+        } catch (e) { problem = true; lines.push('⚠ Onglet « Cours » illisible : ' + e.message); }
+      } else { problem = true; lines.push('⚠ Ajoute le lien de l\'onglet « Cours ».'); }
+
+      // à défaut de cours du jour, dernier point de l'historique
+      ETF_CONFIG.forEach((e) => { if (!SHEET[e.id] && HISTORY[e.id]) state.portfolio[e.id].price = HISTORY[e.id].at(-1)[1]; });
+
+      diag.textContent = lines.join('\n');
+      document.getElementById('gsheetStatusDot').className = `w-2.5 h-2.5 rounded-full ${problem ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      document.getElementById('liveIndicatorDot').className = `w-2 h-2 rounded-full live-dot ${problem ? 'bg-amber-400' : 'bg-emerald-400'}`;
+      if (problem) document.getElementById('gsheetConfigPanel').classList.remove('hidden');
+
+      MARKET_DATA = buildMonthlyDataset();
+      document.getElementById('histFrom').textContent = MARKET_DATA.dates[0].slice(0, 4);
+      savePeaPrefs();
+      initTimelineControls();
+      initMetalsControls();
+      setStartIndex(0);
+      setMetalsStartIndex(0);
+      refreshAllPortfolioViews();
+    }
+
+    function exportData() {
+      const data = {};
+      Object.values(LS_KEYS).forEach((k) => { if (k !== LS_KEYS.PEA_UNDO) data[k] = localStorage.getItem(k); });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+      a.download = `sauvegarde-suivi-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+    async function importData(input) {
+      try {
+        const data = JSON.parse(await input.files[0].text());
+        if (!data[LS_KEYS.PEA_PREFS]) throw new Error();
+        if (!confirm('Remplacer les données actuelles par cette sauvegarde ?')) return;
+        Object.values(LS_KEYS).forEach((k) => { if (typeof data[k] === 'string') localStorage.setItem(k, data[k]); });
+        localStorage.setItem('pea_migration_v3', '1');
+        location.reload();
+      } catch (e) {
+        alert("Ce fichier n'est pas une sauvegarde valide.");
+      }
+    }
+
+    // =========================================================================
+    // 14. BASCULE DEVISE & RAFRAÎCHISSEMENT GLOBAL
+    // =========================================================================
+    function setCurrency(curr) {
+      state.currency = curr;
+      const bEur = document.getElementById('btnCurrEUR');
+      const bUsd = document.getElementById('btnCurrUSD');
+      if (curr === 'EUR') {
+        bEur.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow';
+        bUsd.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition text-slate-300 hover:text-white';
+      } else {
+        bUsd.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition bg-sky-500 text-slate-950 shadow';
+        bEur.className = 'px-3 py-1 rounded-lg text-xs md:text-sm font-semibold transition text-slate-300 hover:text-white';
+      }
+      renderTopCubes();
+      renderMainChart();
+      renderPerfRiskTable();
+      renderMetalsSection();
+    }
+
+    function refreshAllPortfolioViews() {
+      renderTopCubes();
+      renderMainChart();
+      renderPerfRiskTable();
+      renderPeaPortfolioTable();
+      renderAssistantTable();
+      renderStressTests();
+      renderGlobalWealthSection();
+      renderSimulator();
+      renderMetalsSection();
+    }
+
+    // =========================================================================
+    // 15. INITIALISATION AU CHARGEMENT
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      const todayLabel = getTodayShortLabel();
+      document.getElementById('headerTodayBadge').textContent = todayLabel;
+      document.getElementById('metalsTodayBadge').textContent = todayLabel;
+
+      loadSavedState();
+      updateModelButtonsUI();
+      initTimelineControls();
+      initGlobalWealthInputs();
+      initMetalsControls();
+
+      setStartIndex(0);
+      setMetalsStartIndex(0);
+      refreshAllPortfolioViews();
+      renderMetalsSection();
+
+      // Synchronisation non bloquante au démarrage
+      refreshMarketData();
+    });
+  </script>
 </body>
 </html>
