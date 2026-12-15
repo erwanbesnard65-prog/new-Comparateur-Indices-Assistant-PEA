@@ -486,6 +486,37 @@
       </div>
     </section>
 
+    <!-- ==================== JOURNAL DES OPÉRATIONS & PERFORMANCE PERSONNELLE ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-white">Journal des opérations & Performance personnelle</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Note chaque achat et chaque vente : le PRU et ta performance en sont déduits. Le bouton « Appliquer cet achat » de l'assistant DCA ajoute ses ordres ici automatiquement.</p>
+      </div>
+      <div class="flex flex-wrap items-end gap-2.5 text-xs text-slate-300">
+        <label class="block">Date <input type="date" id="jDate" style="color-scheme:dark" class="block mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label class="block">ETF <select id="jEtf" onchange="onJournalEtfChange()" class="block mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none"></select></label>
+        <label class="block">Opération <select id="jType" class="block mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none"><option value="buy">Achat</option><option value="sell">Vente</option></select></label>
+        <label class="block">Parts <input type="number" id="jShares" min="0" step="any" class="block mt-0.5 w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label class="block">Prix € <input type="number" id="jPrice" min="0" step="any" class="block mt-0.5 w-24 text-right bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label class="block">Frais € <input type="number" id="jFees" min="0" step="any" value="0" class="block mt-0.5 w-20 text-right bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <button onclick="addJournalEntry()" class="btn-pill px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">+ Ajouter</button>
+        <button onclick="importCurrentHoldings()" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Reprendre mes parts actuelles</button>
+      </div>
+      <div id="journalSync" class="text-xs space-y-1"></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">Date</th><th class="py-2 px-2 text-left">ETF</th><th class="py-2 px-2 text-left">Opération</th><th class="py-2 px-2 text-left">Parts</th><th class="py-2 px-2 text-left">Prix €</th><th class="py-2 px-2 text-left">Frais €</th><th class="py-2 px-2 text-right">Montant (frais inclus)</th><th class="py-2 px-2 text-left"></th></tr></thead>
+        <tbody id="journalBody"></tbody></table></div>
+
+      <h3 class="text-sm md:text-base font-bold text-white pt-2">Positions d'après le journal</h3>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">ETF</th><th class="py-2 px-2 text-right">Parts</th><th class="py-2 px-2 text-right">PRU €</th><th class="py-2 px-2 text-right">Cours €</th><th class="py-2 px-2 text-right">Valeur</th><th class="py-2 px-2 text-right">+/- value latente</th><th class="py-2 px-2 text-right">Plus-value réalisée</th></tr></thead>
+        <tbody id="journalPositions" class="divide-y divide-slate-800/60"></tbody></table></div>
+
+      <h3 class="text-sm md:text-base font-bold text-white pt-2">Ma performance personnelle</h3>
+      <div id="perfCards" class="grid grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums"></div>
+      <p id="perfNote" class="text-[11px] text-slate-400"></p>
+    </section>
+
     <!-- ==================== BLOC 4 : SIMULATEUR DE STRESS-TEST HISTORIQUE ==================== -->
     <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
@@ -632,16 +663,43 @@
     </section>
 
     <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
-      <h2 class="text-lg md:text-xl font-bold text-white">Simulateur de versements</h2>
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-white">Simulateur de versements</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Intérêts composés avec versement mensuel, puis effet des frais, de l'impôt et de l'inflation.</p>
+      </div>
       <div class="flex flex-wrap gap-3 text-xs text-slate-300">
         <label>Capital de départ € <input type="number" id="sStart" min="0" step="500" placeholder="PEA actuel" onchange="onSim()" class="w-28 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
         <label>Versement mensuel € <input type="number" id="sMonthly" min="0" step="50" onchange="onSim()" class="w-24 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
         <label>Durée (ans) <input type="number" id="sYears" min="1" max="50" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
-        <label>Rendement % / an <input type="number" id="sRate" step="0.5" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Rendement brut % / an <input type="number" id="sRate" step="0.5" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
       </div>
-      <div id="simCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums"></div>
+      <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+        <label>Frais annuels % <input type="number" id="sFees" min="0" step="0.05" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Inflation % / an <input type="number" id="sInfl" min="0" step="0.1" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label>Impôt sur les gains % <input type="number" id="sTax" min="0" max="100" step="0.1" onchange="onSim()" class="w-20 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+      </div>
+      <p class="text-[11px] text-slate-400">Impôt : PEA de plus de 5 ans = 18,6 % de prélèvements sociaux (taux 2026 ; des taux historiques s'appliquent aux PEA ouverts avant 2018). PEA de moins de 5 ans : 31,4 %. Les frais (ETF, courtier) sont retirés du rendement chaque année.</p>
+      <div id="simCards" class="grid grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums"></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-3 text-left">Rendement brut</th><th class="py-2 px-3 text-right">Valeur brute</th><th class="py-2 px-3 text-right">Après frais</th><th class="py-2 px-3 text-right">Après impôt</th><th class="py-2 px-3 text-right">Pouvoir d'achat réel</th></tr></thead>
+        <tbody id="simTable" class="divide-y divide-slate-800/60"></tbody></table></div>
       <div class="relative h-[300px]"><canvas id="simChart"></canvas></div>
-      <p class="text-xs text-slate-400">Scénarios à −3, 0 et +3 points autour de ton hypothèse. Ce ne sont pas des prévisions. Avant impôts, frais et inflation.</p>
+      <p class="text-xs text-slate-400">Scénarios à −3, 0 et +3 points autour de ton hypothèse, après frais. Ce ne sont pas des prévisions.</p>
+
+      <h3 class="text-sm md:text-base font-bold text-white pt-2">La force des intérêts</h3>
+      <div class="relative h-[300px]"><canvas id="interestChart"></canvas></div>
+      <div id="interestInsight" class="text-xs text-slate-300 space-y-1"></div>
+
+      <h3 class="text-sm md:text-base font-bold text-white pt-2">Mon objectif</h3>
+      <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
+        <label>Je veux disposer de (net, après impôt) € <input type="number" id="sTarget" min="0" step="1000" onchange="onSim()" class="w-32 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label class="flex items-center gap-2"><input type="checkbox" id="sTargetReal" onchange="onSim()" class="accent-sky-500" /> en euros d'aujourd'hui (corrigé de l'inflation)</label>
+      </div>
+      <div id="objCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums"></div>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-3 text-left">Rendement brut</th><th class="py-2 px-3 text-right">Versement mensuel nécessaire</th><th class="py-2 px-3 text-right">Total versé sur la durée</th></tr></thead>
+        <tbody id="objTable" class="divide-y divide-slate-800/60"></tbody></table></div>
+      <p class="text-[11px] text-slate-400">Simplifications : versements en fin de mois, impôt calculé comme si tu retirais tout à la fin, pas de frais de courtage. Durée, rendement, frais, inflation et impôt sont ceux du simulateur ci-dessus.</p>
     </section>
 
     <!-- ==================== BLOC 6 : MÉTAUX PRÉCIEUX (OR & ARGENT AU GRAMME) ==================== -->
@@ -766,7 +824,8 @@
       PEA_UNDO: 'pea_portfolio_undo_snapshot',
       GLOBAL_WEALTH: 'pea_global_wealth_v1',
       GSHEET_URL: 'pea_gsheet_csv_url',
-      HIST_URL: 'pea_hist_csv_url'
+      HIST_URL: 'pea_hist_csv_url',
+      JOURNAL: 'pea_journal_v1'
     };
 
     let RISK_FREE_RATE = 0.025;
@@ -1011,6 +1070,8 @@ async function copy(btn,text){
         NDX: false
       },
       activeModel: 'custom',
+      journal: [],
+      benchEtf: null,
       assistantTab: 'dca',
       rebalanceMode: 'buyOnly',
       metalsMode: 'price',
@@ -1033,7 +1094,7 @@ async function copy(btn,text){
         ],
         peaYield: 6,
         riskFree: 2,
-        sim: { start: '', monthly: 200, years: 15, rate: 6 }
+        sim: { start: '', monthly: 200, years: 15, rate: 6, fees: 0.2, infl: 2, tax: 18.6, target: 100000, targetReal: true }
       },
     };
 
@@ -1073,6 +1134,7 @@ async function copy(btn,text){
         console.warn('Lecture du patrimoine ignorée:', e);
       }
       migratePreviousVersion();
+      loadJournal();
 
       document.getElementById('gsheetUrlInput').value = localStorage.getItem(LS_KEYS.GSHEET_URL) || '';
       document.getElementById('histUrlInput').value = localStorage.getItem(LS_KEYS.HIST_URL) || '';
@@ -1089,7 +1151,21 @@ async function copy(btn,text){
       else if (w.livretValue !== undefined) g.liv[0] = clean({ name: 'Livret A', paid: w.livretInvested, value: w.livretValue, rate: 1.7 });
       if (w.peaYield !== undefined) g.peaYield = parseFloat(w.peaYield) || 0;
       if (w.riskFree !== undefined) g.riskFree = num(w.riskFree);
-      if (w.sim) g.sim = { start: w.sim.start === '' ? '' : num(w.sim.start), monthly: num(w.sim.monthly), years: Math.min(50, Math.max(1, Math.round(num(w.sim.years)))), rate: parseFloat(w.sim.rate) || 0 };
+      if (w.sim) {
+        const d = g.sim;
+        const p = w.sim;
+        g.sim = {
+          start: p.start === '' || p.start === undefined ? '' : num(p.start),
+          monthly: num(p.monthly),
+          years: Math.min(50, Math.max(1, Math.round(num(p.years)))),
+          rate: parseFloat(p.rate) || 0,
+          fees: p.fees === undefined ? d.fees : num(p.fees),
+          infl: p.infl === undefined ? d.infl : num(p.infl),
+          tax: p.tax === undefined ? d.tax : Math.min(100, num(p.tax)),
+          target: p.target === undefined ? d.target : num(p.target),
+          targetReal: p.targetReal === undefined ? d.targetReal : Boolean(p.targetReal)
+        };
+      }
     }
     // La version intermédiaire du site enregistrait tout sous une autre clé : on la reprend une fois.
     function migratePreviousVersion() {
@@ -1928,10 +2004,19 @@ async function copy(btn,text){
       const hasAction = lastComputedOrders.some((o) => o.partsDelta !== 0);
       if (!hasAction) return;
 
-      if (!confirm('Mettre à jour les parts et PRU de ton portefeuille avec ces ordres ?')) return;
+      if (!confirm('Mettre à jour les parts et PRU de ton portefeuille avec ces ordres (et les ajouter au journal) ?')) return;
+
+      // Ordres ajoutés au journal, retirés si on annule
+      const addedIds = [];
+      lastComputedOrders.forEach((o) => {
+        if (o.partsDelta === 0) return;
+        const id = newId();
+        addedIds.push(id);
+        state.journal.push({ id, date: todayIso(), etf: o.etf.id, type: o.partsDelta > 0 ? 'buy' : 'sell', shares: Math.abs(o.partsDelta), price: state.portfolio[o.etf.id].price, fees: 0 });
+      });
 
       // Sauvegarde snapshot pour Undo
-      localStorage.setItem(LS_KEYS.PEA_UNDO, JSON.stringify(state.portfolio));
+      localStorage.setItem(LS_KEYS.PEA_UNDO, JSON.stringify({ portfolio: state.portfolio, journalIds: addedIds }));
 
       lastComputedOrders.forEach((o) => {
         const row = state.portfolio[o.etf.id];
@@ -1947,6 +2032,7 @@ async function copy(btn,text){
         }
       });
 
+      saveJournal();
       savePeaPrefs();
       updateUndoButtonState();
       refreshAllPortfolioViews();
@@ -1957,11 +2043,16 @@ async function copy(btn,text){
       if (!rawSnap) return;
       try {
         const snap = JSON.parse(rawSnap);
+        const pf = snap.portfolio || snap; // ancien format : le portefeuille seul
         ETF_CONFIG.forEach((e) => {
-          if (snap[e.id]) {
-            state.portfolio[e.id] = snap[e.id];
+          if (pf[e.id]) {
+            state.portfolio[e.id] = pf[e.id];
           }
         });
+        if (Array.isArray(snap.journalIds)) {
+          state.journal = state.journal.filter((o) => !snap.journalIds.includes(o.id));
+          saveJournal();
+        }
         localStorage.removeItem(LS_KEYS.PEA_UNDO);
         savePeaPrefs();
         updateUndoButtonState();
@@ -1975,6 +2066,291 @@ async function copy(btn,text){
       const btn = document.getElementById('undoOrdersBtn');
       const hasUndo = Boolean(localStorage.getItem(LS_KEYS.PEA_UNDO));
       btn.disabled = !hasUndo;
+    }
+
+    // =========================================================================
+    // JOURNAL DES OPÉRATIONS & PERFORMANCE PERSONNELLE (TRI)
+    // =========================================================================
+    const todayIso = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    };
+    const isoDay = (iso) => Date.parse(`${iso}T00:00:00Z`) / 86400000;
+    const frDate = (iso) => iso.split('-').reverse().join('/');
+    const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const fmtParts = (x) => fmtNum(x, Number.isInteger(x) ? 0 : 4);
+
+    function cleanOp(r) {
+      if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.date)) || !ETF_CONFIG.some((e) => e.id === r.etf) || !['buy', 'sell'].includes(r.type)) return null;
+      const shares = parseFloat(r.shares);
+      const price = parseFloat(r.price);
+      const fees = parseFloat(r.fees) || 0;
+      if (!(shares > 0) || !(price > 0) || fees < 0) return null;
+      return { id: String(r.id || newId()), date: r.date, etf: r.etf, type: r.type, shares, price, fees };
+    }
+    function loadJournal() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(LS_KEYS.JOURNAL));
+        if (Array.isArray(raw)) state.journal = raw.map(cleanOp).filter(Boolean);
+      } catch (e) {
+        console.warn('Lecture du journal ignorée:', e);
+      }
+    }
+    function saveJournal() {
+      try {
+        localStorage.setItem(LS_KEYS.JOURNAL, JSON.stringify(state.journal));
+      } catch (e) {
+        console.warn('Erreur sauvegarde du journal:', e);
+      }
+    }
+
+    // Parts, coût total (frais d'achat inclus) et plus-value réalisée par ETF (méthode du prix moyen)
+    function computePositions(ops) {
+      const pos = {};
+      const errors = [];
+      ETF_CONFIG.forEach((e) => { pos[e.id] = { shares: 0, cost: 0, realized: 0, ops: 0 }; });
+      [...ops]
+        .sort((a, b) => a.date.localeCompare(b.date) || (a.type === b.type ? 0 : a.type === 'buy' ? -1 : 1))
+        .forEach((o) => {
+          const p = pos[o.etf];
+          p.ops++;
+          if (o.type === 'buy') {
+            p.cost += o.shares * o.price + o.fees;
+            p.shares += o.shares;
+          } else {
+            let n = o.shares;
+            if (n > p.shares + 1e-9) {
+              errors.push(`Vente de ${fmtParts(o.shares)} ${o.etf} le ${frDate(o.date)} : seulement ${fmtParts(p.shares)} en portefeuille à cette date.`);
+              n = p.shares;
+            }
+            const avg = p.shares > 0 ? p.cost / p.shares : 0;
+            p.realized += n * o.price - o.fees - avg * n;
+            p.cost -= avg * n;
+            p.shares -= n;
+          }
+          p.shares = Math.round(p.shares * 1e8) / 1e8;
+        });
+      return { pos, errors };
+    }
+
+    const opFlow = (o) => ({ t: isoDay(o.date), v: o.type === 'buy' ? -(o.shares * o.price + o.fees) : o.shares * o.price - o.fees });
+
+    // Taux de rendement interne annualisé (flux datés), par dichotomie
+    function xirr(flows) {
+      if (!flows.some((f) => f.v > 0) || !flows.some((f) => f.v < 0)) return NaN;
+      const t0 = Math.min(...flows.map((f) => f.t));
+      const f = (r) => flows.reduce((a, x) => a + x.v / Math.pow(1 + r, (x.t - t0) / 365), 0);
+      let lo = -0.99;
+      let hi = 10;
+      let flo = f(lo);
+      const fhi = f(hi);
+      if (!isFinite(flo) || !isFinite(fhi) || flo * fhi > 0) return NaN;
+      for (let k = 0; k < 200; k++) {
+        const mid = (lo + hi) / 2;
+        const fm = f(mid);
+        if (flo * fm <= 0) hi = mid;
+        else { lo = mid; flo = fm; }
+      }
+      return (lo + hi) / 2;
+    }
+
+    // Dernier cours hebdomadaire connu à une date (null si l'historique commence après)
+    function priceAt(etf, iso) {
+      const h = HISTORY[etf];
+      if (!h || !h.length || iso < h[0][0]) return null;
+      let lo = 0;
+      let hi = h.length - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (h[mid][0] <= iso) lo = mid;
+        else hi = mid - 1;
+      }
+      return h[lo][1];
+    }
+    // Mêmes sommes, aux mêmes dates, placées dans un seul ETF
+    function benchmarkResult(etf, tNow) {
+      let units = 0;
+      for (const o of state.journal) {
+        const px = priceAt(etf, o.date);
+        if (!px) return null;
+        units += -opFlow(o).v / px;
+      }
+      const cur = state.portfolio[etf].price;
+      if (!(cur > 0)) return null;
+      const final = units * cur;
+      const flows = [...state.journal.map(opFlow), { t: tNow, v: final }];
+      return { final, tri: xirr(flows) };
+    }
+    function onBench(id) {
+      state.benchEtf = id;
+      renderJournalSection();
+    }
+
+    function initJournalForm() {
+      document.getElementById('jEtf').innerHTML = ETF_CONFIG.map((e) => `<option value="${e.id}">${e.ticker} · ${e.name}</option>`).join('');
+      document.getElementById('jDate').value = todayIso();
+      document.getElementById('jDate').max = todayIso();
+    }
+    function onJournalEtfChange() {
+      const p = state.portfolio[document.getElementById('jEtf').value].price;
+      if (p > 0) document.getElementById('jPrice').value = p;
+    }
+    function addJournalEntry() {
+      const g = (id) => document.getElementById(id).value;
+      const op = cleanOp({ date: g('jDate'), etf: g('jEtf'), type: g('jType'), shares: g('jShares'), price: g('jPrice'), fees: g('jFees') });
+      if (!op) { alert('Renseigne une date, un nombre de parts et un prix supérieurs à 0.'); return; }
+      if (op.date > todayIso()) { alert('La date ne peut pas être dans le futur.'); return; }
+      state.journal.push(op);
+      saveJournal();
+      document.getElementById('jShares').value = '';
+      renderJournalSection();
+    }
+    function editOp(id, field, value) {
+      const o = state.journal.find((x) => x.id === id);
+      if (!o) return;
+      const next = cleanOp({ ...o, [field]: value });
+      if (!next || next.date > todayIso()) { alert('Valeur invalide.'); renderJournalSection(); return; }
+      Object.assign(o, next);
+      saveJournal();
+      renderJournalSection();
+    }
+    function removeOp(id) {
+      if (!confirm('Supprimer cette opération ?')) return;
+      state.journal = state.journal.filter((o) => o.id !== id);
+      saveJournal();
+      renderJournalSection();
+    }
+
+    // Ajoute au journal les parts du tableau PEA qu'il ne contient pas encore
+    function importCurrentHoldings() {
+      const { pos } = computePositions(state.journal);
+      const missing = ETF_CONFIG.map((e) => {
+        const r = state.portfolio[e.id];
+        const j = pos[e.id];
+        const dShares = r.shares - j.shares;
+        if (dShares <= 1e-9) return null;
+        const dCost = r.shares * r.pru - j.cost;
+        const price = dCost > 0 ? dCost / dShares : r.pru > 0 ? r.pru : r.price;
+        return price > 0 ? { etf: e.id, shares: dShares, price: Number(price.toFixed(4)) } : null;
+      }).filter(Boolean);
+      if (!missing.length) { alert('Rien à reprendre : le journal contient déjà toutes les parts du tableau PEA.'); return; }
+      const d = new Date();
+      d.setFullYear(d.getFullYear() - 1);
+      const guess = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const date = prompt("À quelle date as-tu acheté ces parts ? (AAAA-MM-JJ)\nUne date approximative rend ton TRI approximatif. Pour un TRI exact, saisis tes vrais achats un par un.", guess);
+      if (date === null) return;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date.trim()) || date.trim() > todayIso() || isNaN(isoDay(date.trim()))) { alert('Date invalide : utilise le format AAAA-MM-JJ, pas dans le futur.'); return; }
+      missing.forEach((m) => state.journal.push({ id: newId(), date: date.trim(), etf: m.etf, type: 'buy', shares: m.shares, price: m.price, fees: 0 }));
+      saveJournal();
+      renderJournalSection();
+    }
+    function alignPortfolioToJournal() {
+      if (!confirm('Remplacer parts et PRU du tableau PEA par ceux du journal (pour les ETF présents dans le journal) ?')) return;
+      const { pos } = computePositions(state.journal);
+      ETF_CONFIG.forEach((e) => {
+        const j = pos[e.id];
+        if (!j.ops) return;
+        state.portfolio[e.id].shares = j.shares;
+        state.portfolio[e.id].pru = j.shares > 0 ? Number((j.cost / j.shares).toFixed(4)) : 0;
+      });
+      savePeaPrefs();
+      refreshAllPortfolioViews();
+    }
+
+    function renderJournalSection() {
+      const ops = state.journal;
+      const { pos, errors } = computePositions(ops);
+      const eur = (v) => fmtMoney(v, 'EUR');
+      const inp = 'bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white outline-none';
+      const etfOptions = (sel) => ETF_CONFIG.map((e) => `<option value="${e.id}" ${e.id === sel ? 'selected' : ''}>${e.ticker}</option>`).join('');
+
+      // ---- Table des opérations ----
+      const sorted = [...ops].sort((a, b) => b.date.localeCompare(a.date));
+      document.getElementById('journalBody').innerHTML = sorted.length
+        ? sorted.map((o) => `<tr class="border-b border-slate-800/60">
+            <td class="py-1.5 px-2"><input type="date" value="${o.date}" max="${todayIso()}" style="color-scheme:dark" onchange="editOp('${o.id}','date',this.value)" class="${inp}"></td>
+            <td class="px-2"><select onchange="editOp('${o.id}','etf',this.value)" class="${inp}">${etfOptions(o.etf)}</select></td>
+            <td class="px-2"><select onchange="editOp('${o.id}','type',this.value)" class="${inp}"><option value="buy" ${o.type === 'buy' ? 'selected' : ''}>Achat</option><option value="sell" ${o.type === 'sell' ? 'selected' : ''}>Vente</option></select></td>
+            <td class="px-2"><input type="number" min="0" step="any" value="${o.shares}" onchange="editOp('${o.id}','shares',this.value)" class="w-20 text-right ${inp}"></td>
+            <td class="px-2"><input type="number" min="0" step="any" value="${o.price}" onchange="editOp('${o.id}','price',this.value)" class="w-24 text-right ${inp}"></td>
+            <td class="px-2"><input type="number" min="0" step="any" value="${o.fees}" onchange="editOp('${o.id}','fees',this.value)" class="w-20 text-right ${inp}"></td>
+            <td class="px-2 text-right ${o.type === 'buy' ? 'text-slate-200' : 'text-emerald-400'}">${o.type === 'buy' ? '' : '+'}${eur(o.type === 'buy' ? o.shares * o.price + o.fees : o.shares * o.price - o.fees)}</td>
+            <td class="px-2"><button onclick="removeOp('${o.id}')" class="text-slate-400 hover:text-rose-400" aria-label="Supprimer">✕</button></td></tr>`).join('')
+        : '<tr><td colspan="8" class="py-3 px-2 text-slate-400">Aucune opération pour le moment.</td></tr>';
+      if (!document.getElementById('jPrice').value) onJournalEtfChange();
+
+      // ---- Cohérence avec le tableau PEA ----
+      const diffs = [];
+      ETF_CONFIG.forEach((e) => {
+        const r = state.portfolio[e.id];
+        const j = pos[e.id];
+        if (Math.abs(r.shares - j.shares) > 1e-6) diffs.push(`${e.ticker} : ${fmtParts(r.shares)} parts au tableau PEA, ${fmtParts(j.shares)} dans le journal`);
+        else if (j.shares > 0 && Math.abs(r.pru - j.cost / j.shares) > 0.005) diffs.push(`${e.ticker} : PRU ${fmtNum(r.pru, 4)} € au tableau, ${fmtNum(j.cost / j.shares, 4)} € dans le journal`);
+      });
+      const tableHasShares = ETF_CONFIG.some((e) => state.portfolio[e.id].shares > 0);
+      const sync = [];
+      if (!ops.length && tableHasShares) sync.push('<p class="text-amber-300">Le journal est vide alors que ton tableau PEA contient des parts. Clique sur « Reprendre mes parts actuelles » pour partir de ta situation actuelle.</p>');
+      else if (diffs.length) sync.push(`<p class="text-amber-300">Le tableau PEA ne correspond pas au journal :</p><ul class="text-amber-200/90 list-disc ml-5">${diffs.map((d) => `<li>${d}</li>`).join('')}</ul>
+        <p><button onclick="alignPortfolioToJournal()" class="underline text-sky-300 hover:text-sky-200">Aligner le tableau sur le journal</button></p>`);
+      else if (ops.length) sync.push('<p class="text-emerald-400">✓ Parts et PRU du tableau PEA conformes au journal.</p>');
+      errors.forEach((m) => sync.push(`<p class="text-rose-400">⚠ ${m}</p>`));
+      document.getElementById('journalSync').innerHTML = sync.join('');
+
+      // ---- Positions d'après le journal ----
+      const rows = ETF_CONFIG.filter((e) => pos[e.id].ops > 0).map((e) => {
+        const p = pos[e.id];
+        const price = state.portfolio[e.id].price;
+        const value = p.shares * price;
+        const latent = value - p.cost;
+        const cls = (v) => (v > 0.005 ? 'text-emerald-400' : v < -0.005 ? 'text-rose-400' : 'text-slate-300');
+        return `<tr><td class="py-2 px-2 font-bold text-white">${e.ticker}</td><td class="px-2 text-right">${fmtParts(p.shares)}</td><td class="px-2 text-right">${p.shares > 0 ? fmtNum(p.cost / p.shares, 4) : '--'}</td>
+          <td class="px-2 text-right">${price > 0 ? fmtNum(price, 2) : '--'}</td><td class="px-2 text-right">${eur(value)}</td>
+          <td class="px-2 text-right ${cls(latent)}">${p.shares > 0 ? fmtSignedMoney(latent) : '--'}</td><td class="px-2 text-right ${cls(p.realized)}">${fmtSignedMoney(p.realized)}</td></tr>`;
+      });
+      document.getElementById('journalPositions').innerHTML = rows.length ? rows.join('') : '<tr><td colspan="7" class="py-3 px-2 text-slate-400">Aucune position.</td></tr>';
+
+      // ---- Performance personnelle ----
+      const perf = document.getElementById('perfCards');
+      const note = document.getElementById('perfNote');
+      if (!ops.length) {
+        perf.innerHTML = '';
+        note.textContent = 'Ajoute au moins un achat pour calculer ta performance personnelle.';
+        return;
+      }
+      const flows = ops.map(opFlow);
+      const invested = -sum(flows.filter((f) => f.v < 0), (f) => f.v);
+      const proceeds = sum(flows.filter((f) => f.v > 0), (f) => f.v);
+      const valueNow = sum(ETF_CONFIG, (e) => pos[e.id].shares * (state.portfolio[e.id].price || 0));
+      const gain = valueNow + proceeds - invested;
+      const first = ops.reduce((m, o) => (o.date < m ? o.date : m), '9999-12-31');
+      const tNow = isoDay(todayIso());
+      const days = tNow - isoDay(first);
+      const tri = days >= 365 ? xirr([...flows, { t: tNow, v: valueNow }]) : NaN;
+      const missingPrice = ETF_CONFIG.filter((e) => pos[e.id].shares > 0 && !(state.portfolio[e.id].price > 0)).map((e) => e.ticker);
+      const gainCls = gain >= 0 ? 'text-emerald-400' : 'text-rose-400';
+
+      let benchCard = '';
+      const avail = ETF_CONFIG.filter((e) => state.portfolio[e.id].price > 0 && priceAt(e.id, first));
+      if (avail.length) {
+        if (!avail.some((e) => e.id === state.benchEtf)) state.benchEtf = avail[0].id;
+        const b = benchmarkResult(state.benchEtf, tNow);
+        const sel = `<select onchange="onBench(this.value)" class="${inp} text-xs">${avail.map((e) => `<option value="${e.id}" ${e.id === state.benchEtf ? 'selected' : ''}>${e.ticker}</option>`).join('')}</select>`;
+        const diff = b ? valueNow - b.final : 0;
+        benchCard = `<div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">Mêmes sommes, mêmes dates, dans ${sel}</div>
+          <div class="text-lg font-bold text-white">${b ? eur(b.final) : '--'}</div>
+          <div class="text-[11px] text-slate-400">${b ? `${isNaN(b.tri) ? '' : `TRI ${fmtSignedPct(b.tri * 100, 1)} · `}toi : <span class="${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtSignedMoney(diff, 'EUR', 0)}</span>` : 'indisponible'}</div></div>`;
+      } else {
+        benchCard = miniCard('Comparaison avec un ETF', '--', 'historique insuffisant à la date de ton premier achat');
+      }
+
+      perf.innerHTML =
+        miniCard('Total investi', eur(invested), proceeds > 0 ? `ventes encaissées : ${eur(proceeds)}` : 'achats, frais inclus') +
+        miniCard('Valeur actuelle', eur(valueNow), 'selon le journal, au cours du jour') +
+        miniCard('Gain total', fmtSignedMoney(gain), `${fmtSignedPct(invested > 0 ? (gain / invested) * 100 : NaN, 1)} · valeur + ventes − achats`, gainCls) +
+        miniCard('Performance personnelle (TRI)', isNaN(tri) ? '--' : `${fmtSignedPct(tri * 100, 1)} / an`, isNaN(tri) ? "moins d'1 an : non annualisé" : `depuis le ${frDate(first)}`, isNaN(tri) ? 'text-slate-300' : tri >= 0 ? 'text-emerald-400' : 'text-rose-400') +
+        benchCard;
+      note.innerHTML = "Le TRI est le rendement annuel moyen de tes euros en tenant compte du moment où tu les as investis : un versement récent a moins travaillé qu'un ancien. Il n'est affiché qu'à partir d'un an d'historique, car avant l'annualisation est trompeuse."
+        + (missingPrice.length ? `<br><span class="text-amber-300">Cours manquant pour ${missingPrice.join(', ')} : la valeur actuelle est sous-estimée.</span>` : '');
     }
 
     // =========================================================================
@@ -2046,7 +2422,9 @@ async function copy(btn,text){
       document.getElementById('wPeaYield').value = g.peaYield;
       document.getElementById('rfInput').value = g.riskFree;
       RISK_FREE_RATE = g.riskFree / 100;
-      ['Start', 'Monthly', 'Years', 'Rate'].forEach((k) => { document.getElementById('s' + k).value = g.sim[k.toLowerCase()]; });
+      [['sStart', 'start'], ['sMonthly', 'monthly'], ['sYears', 'years'], ['sRate', 'rate'], ['sFees', 'fees'], ['sInfl', 'infl'], ['sTax', 'tax'], ['sTarget', 'target']]
+        .forEach(([id, k]) => { document.getElementById(id).value = g.sim[k]; });
+      document.getElementById('sTargetReal').checked = g.sim.targetReal;
     }
 
     function editLine(list, i, field, value) {
@@ -2081,32 +2459,149 @@ async function copy(btn,text){
     }
 
     function onSim() {
-      applyWealth({ sim: { start: document.getElementById('sStart').value, monthly: document.getElementById('sMonthly').value, years: document.getElementById('sYears').value, rate: document.getElementById('sRate').value } });
+      const v = (id) => document.getElementById(id).value;
+      applyWealth({ sim: { start: v('sStart'), monthly: v('sMonthly'), years: v('sYears'), rate: v('sRate'), fees: v('sFees'), infl: v('sInfl'), tax: v('sTax'), target: v('sTarget'), targetReal: document.getElementById('sTargetReal').checked } });
       saveGlobalWealthPrefs();
       initGlobalWealthInputs();
       renderSimulator();
     }
-function simulate(start, monthly, years, rate){
-  const i = Math.pow(1+rate/100, 1/12)-1, out=[start];
-  let v=start;
-  for(let m=1;m<=years*12;m++){ v = v*(1+i)+monthly; if(m%12===0) out.push(v); }
-  return out;
-}
+
+    // ---- Calculs du simulateur (taux nets de frais, versements en fin de mois) ----
+    const netMonthly = (netPct) => Math.pow(1 + Math.max(-99, netPct) / 100, 1 / 12) - 1;
+    function simulate(start, monthly, years, netPct) {
+      const i = netMonthly(netPct);
+      const out = [start];
+      let v = start;
+      for (let m = 1; m <= years * 12; m++) {
+        v = v * (1 + i) + monthly;
+        if (m % 12 === 0) out.push(v);
+      }
+      return out;
+    }
+    const afterTax = (v, paid, taxPct) => v - (taxPct / 100) * Math.max(0, v - paid);
+
+    // Versement mensuel pour obtenir `target` net d'impôt (formule exacte : la valeur finale est linéaire en versement)
+    function requiredMonthly(target, start, years, netPct, taxPct) {
+      const n = years * 12;
+      const i = netMonthly(netPct);
+      const g = Math.pow(1 + i, n);
+      const A = start * g;
+      const B = i === 0 ? n : (g - 1) / i;
+      const t = taxPct / 100;
+      let m = (target - (1 - t) * A - t * start) / ((1 - t) * B + t * n);
+      const mm = Math.max(m, 0);
+      if (A + B * mm <= start + n * mm) m = (target - A) / B; // pas de gain : pas d'impôt
+      return Math.max(0, m);
+    }
+    // Durée pour atteindre l'objectif avec le versement actuel (l'objectif en euros d'aujourd'hui grandit avec l'inflation)
+    function yearsToReach(target, real, infl, start, monthly, netPct, taxPct) {
+      const goal = (m) => (real ? target * Math.pow(1 + infl / 100, m / 12) : target);
+      if (afterTax(start, start, taxPct) >= goal(0)) return 0;
+      const i = netMonthly(netPct);
+      let v = start;
+      for (let m = 1; m <= 960; m++) {
+        v = v * (1 + i) + monthly;
+        if (afterTax(v, start + monthly * m, taxPct) >= goal(m)) return m / 12;
+      }
+      return null;
+    }
+    function fmtDuration(years) {
+      const m = Math.round(years * 12);
+      const y = Math.floor(m / 12);
+      const r = m % 12;
+      return y > 0 ? `${y} an${y > 1 ? 's' : ''}${r ? ` ${r} mois` : ''}` : `${r} mois`;
+    }
+    function miniCard(label, value, sub = '', cls = 'text-white') {
+      return `<div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">${label}</div><div class="text-lg font-bold ${cls}">${value}</div><div class="text-[11px] text-slate-400">${sub}</div></div>`;
+    }
+
+    let interestChartInstance = null;
     function renderSimulator() {
-      const { start: s0, monthly, years, rate } = state.globalWealth.sim;
+      const { start: s0, monthly, years, rate, fees, infl, tax, target, targetReal } = state.globalWealth.sim;
       const start = s0 === '' ? sum(ETF_CONFIG, (e) => state.portfolio[e.id].shares * state.portfolio[e.id].price) : s0;
+      const net = rate - fees;
       const paid = Array.from({ length: years + 1 }, (_, y) => start + monthly * 12 * y);
-      const scen = [rate - 3, rate, rate + 3].map((r) => ({ r, v: simulate(start, monthly, years, r) }));
-      const card = (label, value) => `<div class="bg-slate-900/85 border border-slate-800 rounded-xl p-3"><div class="text-xs text-slate-400">${label}</div><div class="text-lg font-bold text-white">${value}</div></div>`;
-      document.getElementById('simCards').innerHTML = card('Total versé', fmtMoney(paid[years], 'EUR', 0)) +
-        scen.map((x) => card(`À ${fmtNum(x.r, 1)} % / an`, fmtMoney(x.v[years], 'EUR', 0))).join('');
-      if (simChartInstance) simChartInstance.destroy();
+      const gross = simulate(start, monthly, years, rate);
+      const netS = simulate(start, monthly, years, net);
+      const inflF = Math.pow(1 + infl / 100, years);
+      const vGross = gross[years];
+      const vNet = netS[years];
+      const vTax = afterTax(vNet, paid[years], tax);
+      const vReal = vTax / inflF;
+      const eur0 = (v) => fmtMoney(v, 'EUR', 0);
+
+      document.getElementById('simCards').innerHTML =
+        miniCard('Total versé', eur0(paid[years]), `dont départ ${eur0(start)}`) +
+        miniCard(`Valeur brute à ${fmtNum(rate, 1)} %`, eur0(vGross), `gain ${fmtSignedMoney(vGross - paid[years], 'EUR', 0)}`) +
+        miniCard('Après frais', eur0(vNet), `frais : −${eur0(vGross - vNet)}`) +
+        miniCard('Après impôt', eur0(vTax), `impôt : −${eur0(vNet - vTax)}`) +
+        miniCard("Pouvoir d'achat réel", eur0(vReal), `inflation : −${eur0(vTax - vReal)} · en € d'aujourd'hui`, 'text-emerald-400');
+
+      const scen = [rate - 3, rate, rate + 3].map((r) => {
+        const g = simulate(start, monthly, years, r)[years];
+        const nS = simulate(start, monthly, years, r - fees);
+        const t = afterTax(nS[years], paid[years], tax);
+        return { r, g, n: nS[years], t, real: t / inflF, series: nS };
+      });
+      document.getElementById('simTable').innerHTML = scen.map((x) =>
+        `<tr class="${x.r === rate ? 'bg-sky-500/10 font-semibold' : ''}"><td class="py-2 px-3">${fmtNum(x.r, 1)} % / an</td><td class="py-2 px-3 text-right">${eur0(x.g)}</td><td class="py-2 px-3 text-right">${eur0(x.n)}</td><td class="py-2 px-3 text-right">${eur0(x.t)}</td><td class="py-2 px-3 text-right text-emerald-400">${eur0(x.real)}</td></tr>`).join('');
+
+      const labels = paid.map((_, y) => `${y} an${y > 1 ? 's' : ''}`);
+      const k = (v) => (Math.abs(v) >= 1000 ? `${fmtNum(v / 1000, 0)} k€` : `${fmtNum(v, 0)} €`);
+      const axes = { x: { ticks: { color: '#94a3b8', maxTicksLimit: 12 } }, y: { ticks: { color: '#94a3b8', callback: k } } };
+      const tip = { callbacks: { label: (c) => `${c.dataset.label} : ${eur0(c.parsed.y)}` } };
       const line = (label, data, color) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0 });
+      if (simChartInstance) simChartInstance.destroy();
       simChartInstance = new Chart(document.getElementById('simChart'), {
         type: 'line',
-        data: { labels: paid.map((_, y) => `${y} an${y > 1 ? 's' : ''}`), datasets: [line('Versé', paid, '#94a3b8'), ...scen.map((x, i) => line(`${fmtNum(x.r, 1)} %`, x.v, ['#fb7185', '#38bdf8', '#34d399'][i]))] },
-        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#e2e8f0' } } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+        data: { labels, datasets: [line('Versé', paid, '#94a3b8'), ...scen.map((x, i) => line(`${fmtNum(x.r, 1)} % brut, après frais`, x.series, ['#fb7185', '#38bdf8', '#34d399'][i]))] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#e2e8f0' } }, tooltip: tip }, scales: axes }
       });
+
+      // ---- Force des intérêts : versé / intérêts cumulés (scénario central, après frais) ----
+      if (interestChartInstance) interestChartInstance.destroy();
+      interestChartInstance = new Chart(document.getElementById('interestChart'), {
+        type: 'bar',
+        data: { labels, datasets: [
+          { label: 'Capital versé (départ + versements)', data: paid, backgroundColor: '#64748b', stack: 's' },
+          { label: 'Intérêts cumulés (après frais)', data: netS.map((v, y) => v - paid[y]), backgroundColor: '#34d399', stack: 's' }
+        ] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { labels: { color: '#e2e8f0' } }, tooltip: tip },
+          scales: { x: { stacked: true, ticks: axes.x.ticks }, y: { stacked: true, ticks: axes.y.ticks } } }
+      });
+      const interest = vNet - paid[years];
+      const share = vNet > 0 ? (interest / vNet) * 100 : 0;
+      const yearInterest = (y) => netS[y] - netS[y - 1] - 12 * monthly;
+      let tipping = null;
+      if (monthly > 0) for (let y = 1; y <= years; y++) if (yearInterest(y) >= 12 * monthly) { tipping = y; break; }
+      const lines = [`Sur ${years} an${years > 1 ? 's' : ''}, tu verses ${eur0(paid[years])} et les intérêts (après frais) ajoutent <strong class="text-emerald-400">${fmtSignedMoney(interest, 'EUR', 0)}</strong>, soit ${fmtNum(share, 0)} % de ton capital final.`];
+      if (monthly > 0) lines.push(tipping
+        ? `À partir de l'année <strong class="text-white">${tipping}</strong>, les intérêts d'une année dépassent ce que tu verses dans l'année : ton capital travaille plus que toi.`
+        : "Sur cette durée, tes versements annuels restent supérieurs aux intérêts de l'année.");
+      lines.push(`La dernière année, ton capital rapporte environ ${eur0(yearInterest(years))}, soit ${eur0(yearInterest(years) / 12)} par mois.`);
+      document.getElementById('interestInsight').innerHTML = lines.map((l) => `<p>${l}</p>`).join('');
+
+      // ---- Objectif ----
+      const objCards = document.getElementById('objCards');
+      const objTable = document.getElementById('objTable');
+      if (!(target > 0)) {
+        objCards.innerHTML = '<p class="text-xs text-slate-400 col-span-full">Saisis un montant pour voir le versement nécessaire.</p>';
+        objTable.innerHTML = '';
+        return;
+      }
+      const goalAtEnd = targetReal ? target * inflF : target;
+      const needed = requiredMonthly(goalAtEnd, start, years, net, tax);
+      const yrs = yearsToReach(target, targetReal, infl, start, monthly, net, tax);
+      const gap = needed - monthly;
+      objCards.innerHTML =
+        miniCard('Versement mensuel nécessaire', `${eur0(needed)} / mois`, needed <= 0 ? 'ton capital de départ suffit' : `sur ${years} an${years > 1 ? 's' : ''}, ${fmtNum(rate, 1)} % brut`) +
+        miniCard('Écart avec ton versement', gap > 0.5 ? `+${eur0(gap)} / mois` : 'Objectif tenu', gap > 0.5 ? `il manque ${eur0(gap)} par mois` : `marge de ${eur0(-gap)} par mois`, gap > 0.5 ? 'text-rose-400' : 'text-emerald-400') +
+        miniCard(`Avec ${eur0(monthly)} / mois`, yrs === null ? 'plus de 80 ans' : yrs === 0 ? 'Déjà atteint' : fmtDuration(yrs), "pour atteindre l'objectif") +
+        miniCard('Objectif en euros futurs', eur0(goalAtEnd), targetReal ? `${eur0(target)} d'aujourd'hui dans ${years} an${years > 1 ? 's' : ''}` : "sans correction de l'inflation");
+      objTable.innerHTML = [rate - 3, rate, rate + 3].map((r) => {
+        const m = requiredMonthly(goalAtEnd, start, years, r - fees, tax);
+        return `<tr class="${r === rate ? 'bg-sky-500/10 font-semibold' : ''}"><td class="py-2 px-3">${fmtNum(r, 1)} % / an</td><td class="py-2 px-3 text-right">${eur0(m)}</td><td class="py-2 px-3 text-right">${eur0(start + m * 12 * years)}</td></tr>`;
+      }).join('');
     }
 
     function renderGlobalWealthSection() {
@@ -2519,6 +3014,7 @@ function simulate(start, monthly, years, rate){
       renderStressTests();
       renderGlobalWealthSection();
       renderSimulator();
+      renderJournalSection();
       renderMetalsSection();
     }
 
@@ -2531,6 +3027,7 @@ function simulate(start, monthly, years, rate){
       document.getElementById('metalsTodayBadge').textContent = todayLabel;
 
       loadSavedState();
+      initJournalForm();
       updateModelButtonsUI();
       initTimelineControls();
       initGlobalWealthInputs();
