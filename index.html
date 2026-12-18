@@ -632,6 +632,24 @@
                 <td class="py-3 px-3 text-right font-semibold text-emerald-300" id="wLivretYield">0 %</td>
                 <td class="py-3 px-3 text-right font-semibold text-slate-300" id="wLivretWeight">0,0 %</td>
               </tr>
+
+              <!-- Ligne 4 : Or & Argent (au cours du jour) -->
+              <tr class="hover:bg-slate-800/30">
+                <td class="py-3 px-3">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <div>
+                      <div class="font-bold text-white">Or & Argent</div>
+                      <div class="text-[11px] text-amber-400">Valorisé au cours du jour</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-right text-slate-300" id="wMetInvested">0 €</td>
+                <td class="py-3 px-3 text-right font-bold text-white" id="wMetValue">0 €</td>
+                <td class="py-3 px-3 text-right" id="wMetGain">0,00 €</td>
+                <td class="py-3 px-3 text-right text-slate-500">--</td>
+                <td class="py-3 px-3 text-right font-semibold text-slate-300" id="wMetWeight">0,0 %</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -660,6 +678,11 @@
       <h2 class="text-lg md:text-xl font-bold text-white pt-3">Détail des livrets</h2>
       <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">Livret</th><th class="py-2 px-2 text-left">Versé €</th><th class="py-2 px-2 text-left">Solde €</th><th class="py-2 px-2 text-left">Taux %</th><th class="py-2 px-2 text-left"></th></tr></thead><tbody id="livBody"></tbody></table></div>
       <button onclick="addLine('liv')" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">+ Ajouter un livret</button>
+
+      <h2 class="text-lg md:text-xl font-bold text-white pt-3">Détail or et argent</h2>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums"><thead><tr class="border-b border-slate-800 text-[11px] uppercase text-slate-400"><th class="py-2 px-2 text-left">Désignation</th><th class="py-2 px-2 text-left">Métal</th><th class="py-2 px-2 text-left">Poids fin (g)</th><th class="py-2 px-2 text-left">Prix d'achat €</th><th class="py-2 px-2 text-right">Valeur €</th><th class="py-2 px-2 text-right">+/- value</th><th class="py-2 px-2 text-left"></th></tr></thead><tbody id="metBody"></tbody></table></div>
+      <button onclick="addLine('metals')" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">+ Ajouter une pièce, un lingot…</button>
+      <p id="metNote" class="text-[11px] text-slate-400"></p>
     </section>
 
     <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
@@ -1092,6 +1115,10 @@ async function copy(btn,text){
           { name: 'Livret A', paid: 0, value: 0, rate: 1.7 },
           { name: 'LDDS', paid: 0, value: 0, rate: 1.7 }
         ],
+        metals: [
+          { name: 'Or', metal: 'or', grams: 0, paid: 0 },
+          { name: 'Argent', metal: 'argent', grams: 0, paid: 0 }
+        ],
         peaYield: 6,
         riskFree: 2,
         sim: { start: '', monthly: 200, years: 15, rate: 6, fees: 0.2, infl: 2, tax: 18.6, target: 100000, targetReal: true }
@@ -1149,6 +1176,7 @@ async function copy(btn,text){
       else if (w.avValue !== undefined) g.av = [clean({ name: 'Assurance-vie', paid: w.avInvested, value: w.avValue, rate: w.avYield })];
       if (Array.isArray(w.liv)) g.liv = w.liv.map(clean);
       else if (w.livretValue !== undefined) g.liv[0] = clean({ name: 'Livret A', paid: w.livretInvested, value: w.livretValue, rate: 1.7 });
+      if (Array.isArray(w.metals)) g.metals = w.metals.map((r) => ({ name: String(r.name || ''), metal: r.metal === 'argent' ? 'argent' : 'or', grams: num(r.grams), paid: num(r.paid) }));
       if (w.peaYield !== undefined) g.peaYield = parseFloat(w.peaYield) || 0;
       if (w.riskFree !== undefined) g.riskFree = num(w.riskFree);
       if (w.sim) {
@@ -2419,6 +2447,11 @@ async function copy(btn,text){
         ${cell('av', i, 'paid', r.paid)}${cell('av', i, 'value', r.value)}${cell('av', i, 'rate', r.rate)}${del('av', i)}</tr>`).join('');
       document.getElementById('livBody').innerHTML = g.liv.map((r, i) =>
         `<tr>${cell('liv', i, 'name', r.name, 'text')}${cell('liv', i, 'paid', r.paid)}${cell('liv', i, 'value', r.value)}${cell('liv', i, 'rate', r.rate)}${del('liv', i)}</tr>`).join('');
+      document.getElementById('metBody').innerHTML = g.metals.map((r, i) => `<tr>${cell('metals', i, 'name', r.name, 'text')}
+        <td class="px-2"><select onchange="editLine('metals',${i},'metal',this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white outline-none">
+          <option value="or" ${r.metal === 'or' ? 'selected' : ''}>Or</option><option value="argent" ${r.metal === 'argent' ? 'selected' : ''}>Argent</option></select></td>
+        ${cell('metals', i, 'grams', r.grams)}${cell('metals', i, 'paid', r.paid)}
+        <td class="px-2 text-right text-white" id="metVal${i}">--</td><td class="px-2 text-right" id="metGain${i}">--</td>${del('metals', i)}</tr>`).join('');
       document.getElementById('wPeaYield').value = g.peaYield;
       document.getElementById('rfInput').value = g.riskFree;
       RISK_FREE_RATE = g.riskFree / 100;
@@ -2428,12 +2461,14 @@ async function copy(btn,text){
     }
 
     function editLine(list, i, field, value) {
-      state.globalWealth[list][i][field] = field === 'name' || field === 'type' ? value : num(value);
+      state.globalWealth[list][i][field] = field === 'name' || field === 'type' || field === 'metal' ? value : num(value);
       saveGlobalWealthPrefs();
       renderGlobalWealthSection();
     }
     function addLine(list) {
-      state.globalWealth[list].push({ name: list === 'av' ? 'Nouveau support' : 'Nouveau livret', type: 'Unités de compte', paid: 0, value: 0, rate: 0 });
+      state.globalWealth[list].push(list === 'metals'
+        ? { name: 'Nouvelle ligne', metal: 'or', grams: 0, paid: 0 }
+        : { name: list === 'av' ? 'Nouveau support' : 'Nouveau livret', type: 'Unités de compte', paid: 0, value: 0, rate: 0 });
       saveGlobalWealthPrefs();
       initGlobalWealthInputs();
     }
@@ -2604,6 +2639,13 @@ async function copy(btn,text){
       }).join('');
     }
 
+    // Dernier cours connu au gramme, en euros (NaN s'il n'y en a aucun)
+    function currentMetalGram(metal) {
+      const arr = getMetalGramSeries(metal, 'EUR');
+      for (let i = arr.length - 1; i >= 0; i--) if (arr[i] !== null && arr[i] > 0) return arr[i];
+      return NaN;
+    }
+
     function renderGlobalWealthSection() {
       let peaInvested = 0;
       let peaValue = 0;
@@ -2626,6 +2668,35 @@ async function copy(btn,text){
        ['wLivretInvested', fmtMoney(livInv)], ['wLivretValue', fmtMoney(livVal)], ['wLivretYield', `${fmtNum(livYld)} %`]]
         .forEach(([id, t]) => { document.getElementById(id).textContent = t; });
 
+      // Or et argent : poids fin × cours du jour (hors prime du marché des pièces et lingots)
+      const spot = { or: currentMetalGram('GOLD'), argent: currentMetalGram('SILVER') };
+      let metInv = 0;
+      let metVal = 0;
+      let metMissing = false;
+      g.metals.forEach((r, i) => {
+        const px = spot[r.metal];
+        const vEl = document.getElementById(`metVal${i}`);
+        const gEl = document.getElementById(`metGain${i}`);
+        if (!(px > 0)) {
+          if (r.grams > 0) metMissing = true;
+          if (vEl) { vEl.textContent = '--'; gEl.textContent = '--'; gEl.className = 'px-2 text-right'; }
+          return;
+        }
+        const v = r.grams * px;
+        metInv += r.paid;
+        metVal += v;
+        if (vEl) {
+          vEl.textContent = fmtMoney(v, 'EUR');
+          gEl.textContent = r.paid > 0 ? fmtSignedMoney(v - r.paid, 'EUR') : '--';
+          gEl.className = `px-2 text-right ${v - r.paid >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        }
+      });
+      const metGrams = (m) => sum(g.metals.filter((r) => r.metal === m), (r) => r.grams);
+      document.getElementById('metNote').textContent =
+        `Cours utilisé : or ${fmtNum(spot.or, 2)} €/g, argent ${fmtNum(spot.argent, 2)} €/g (cours des métaux, hors prime). Total détenu : ${fmtNum(metGrams('or'), 2)} g d'or, ${fmtNum(metGrams('argent'), 2)} g d'argent. `
+        + "Poids fin = poids du métal pur : une pièce de 1 once vaut 31,1035 g, une pièce de 20 francs or (Napoléon) 5,806 g. À la revente, la valeur peut différer du cours (prime, décote)."
+        + (metMissing ? ' ⚠ Cours indisponible : lignes exclues du total.' : '');
+
       const byType = AV_TYPES.map((t) => sum(g.av.filter((r) => r.type === t), (r) => r.value));
       if (avDonutInstance) avDonutInstance.destroy();
       avDonutInstance = new Chart(document.getElementById('avDonutChart'), {
@@ -2634,8 +2705,8 @@ async function copy(btn,text){
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#e2e8f0' } } } }
       });
 
-      const totalWealth = peaValue + avVal + livVal;
-      const totalInvested = peaInvested + avInv + livInv;
+      const totalWealth = peaValue + avVal + livVal + metVal;
+      const totalInvested = peaInvested + avInv + livInv + metInv;
       const totalGain = totalWealth - totalInvested;
 
       const estAnnualIncome =
@@ -2675,6 +2746,14 @@ async function copy(btn,text){
       const wAv = totalWealth > 0 ? (avVal / totalWealth) * 100 : 0;
       const wLiv = totalWealth > 0 ? (livVal / totalWealth) * 100 : 0;
 
+      const metGain = metVal - metInv;
+      document.getElementById('wMetInvested').textContent = fmtMoney(metInv, 'EUR');
+      document.getElementById('wMetValue').textContent = fmtMoney(metVal, 'EUR');
+      const wMetGainEl = document.getElementById('wMetGain');
+      wMetGainEl.textContent = fmtSignedMoney(metGain, 'EUR');
+      wMetGainEl.className = `py-3 px-3 text-right font-semibold ${metGain >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+      document.getElementById('wMetWeight').textContent = `${fmtNum(totalWealth > 0 ? (metVal / totalWealth) * 100 : 0, 1)} %`;
+
       document.getElementById('wPeaWeight').textContent = `${fmtNum(wPea, 1)} %`;
       document.getElementById('wAvWeight').textContent = `${fmtNum(wAv, 1)} %`;
       document.getElementById('wLivretWeight').textContent = `${fmtNum(wLiv, 1)} %`;
@@ -2682,16 +2761,16 @@ async function copy(btn,text){
       // Graphique Anneau
       const ctx = document.getElementById('wealthDonutChart').getContext('2d');
       if (wealthDonutInstance) wealthDonutInstance.destroy();
-      const chartData = totalWealth > 0 ? [peaValue, avVal, livVal] : [0, 0, 0];
+      const chartData = totalWealth > 0 ? [peaValue, avVal, livVal, metVal] : [0, 0, 0, 0];
 
       wealthDonutInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
-          labels: ['PEA (Actions)', 'Assurance-Vie', 'Livret A / Précaution'],
+          labels: ['PEA (Actions)', 'Assurance-Vie', 'Livret A / Précaution', 'Or & Argent'],
           datasets: [
             {
               data: chartData,
-              backgroundColor: ['#38bdf8', '#c084fc', '#34d399'],
+              backgroundColor: ['#38bdf8', '#c084fc', '#34d399', '#fbbf24'],
               borderColor: '#0f172a',
               borderWidth: 2
             }
@@ -2709,6 +2788,7 @@ async function copy(btn,text){
         <div class="flex justify-between"><span class="text-sky-400">● PEA Actions</span><strong class="text-white">${fmtNum(wPea, 1)} %</strong></div>
         <div class="flex justify-between"><span class="text-purple-400">● Assurance-Vie</span><strong class="text-white">${fmtNum(wAv, 1)} %</strong></div>
         <div class="flex justify-between"><span class="text-emerald-400">● Livret A</span><strong class="text-white">${fmtNum(wLiv, 1)} %</strong></div>
+        <div class="flex justify-between"><span class="text-amber-400">● Or & Argent</span><strong class="text-white">${fmtNum(totalWealth > 0 ? (metVal / totalWealth) * 100 : 0, 1)} %</strong></div>
       `;
     }
 
