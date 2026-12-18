@@ -146,10 +146,13 @@
             <input type="text" id="gsheetUrlInput" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none font-mono" placeholder="https://docs.google.com/…/pub?gid=0&single=true&output=csv" /></label>
           <label class="block text-xs font-semibold text-slate-300">Onglet « Historique » (lien CSV publié)
             <input type="text" id="histUrlInput" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none font-mono" placeholder="https://docs.google.com/…/pub?gid=…&single=true&output=csv" /></label>
+          <label class="block text-xs font-semibold text-slate-300">Onglet « Journalier » (lien CSV publié, pour le radar des creux)
+            <input type="text" id="dailyUrlInput" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none font-mono" placeholder="https://docs.google.com/…/pub?gid=…&single=true&output=csv" /></label>
           <div class="flex flex-wrap gap-2.5">
             <button onclick="saveAndTestGsheetUrl()" class="btn-pill px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Enregistrer & Tester</button>
             <button onclick="copy(this, coursBlock())" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Copier les formules « Cours »</button>
             <button onclick="copy(this, histBlock())" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Copier les formules « Historique »</button>
+            <button onclick="copy(this, dailyBlock())" class="btn-pill px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs">Copier les formules « Journalier »</button>
           </div>
           <pre id="gsheetDiagText" class="text-xs text-slate-300 whitespace-pre-wrap"></pre>
         </div>
@@ -159,6 +162,29 @@
     <!-- ==================== LIGNE DES 6 CUBES (5 INDICES + MON PORTEFEUILLE) ==================== -->
     <section id="topCubesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
       <!-- Généré dynamiquement par JS -->
+    </section>
+
+    <!-- ==================== RADAR DES CREUX ==================== -->
+    <section class="glass-card rounded-2xl p-5 md:p-6 space-y-4">
+      <div>
+        <h2 class="text-lg md:text-xl font-bold text-white">Radar des creux : cours du jour et dernier plus haut</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Clôtures journalières de tes ETF. Le « pic » est le plus haut des 3 dernières années. Tu règles toi-même le seuil d'achat de chaque ETF.</p>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs md:text-sm tabular-nums border-collapse">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400"><th class="py-2.5 px-3 text-left">ETF</th><th class="py-2.5 px-3 text-right">Cours</th><th class="py-2.5 px-3 text-right">Plus haut 3 ans</th><th class="py-2.5 px-3 text-right">Repli</th><th class="py-2.5 px-3 text-right">Depuis le pic</th><th class="py-2.5 px-3 text-right">Position 52 sem.</th><th class="py-2.5 px-3 text-right">Seuil d'achat</th><th class="py-2.5 px-3 text-left">Zone</th><th class="py-2.5 px-3 text-left">1 an</th></tr></thead>
+        <tbody id="radarBody" class="divide-y divide-slate-800/70"></tbody></table></div>
+      <p id="radarNote" class="text-[11px] text-slate-400"></p>
+
+      <h3 class="text-sm md:text-base font-bold text-white pt-2">Test sur l'historique : acheter sur repli ou chaque mois ?</h3>
+      <div class="flex flex-wrap items-end gap-3 text-xs text-slate-300">
+        <label class="block">ETF <select id="btEtf" onchange="onBacktest()" class="block mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none"></select></label>
+        <label class="block">Versement mensuel € <input type="number" id="btMonthly" min="1" step="50" onchange="onBacktest()" class="block mt-0.5 w-24 text-right bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none" /></label>
+        <label class="block">Période <select id="btYears" onchange="onBacktest()" class="block mt-0.5 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-semibold text-white outline-none"><option value="0">Tout l'historique</option><option value="10">10 dernières années</option><option value="5">5 dernières années</option><option value="3">3 dernières années</option></select></label>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs tabular-nums border-collapse">
+        <thead><tr class="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400"><th class="py-2.5 px-3 text-left">Stratégie</th><th class="py-2.5 px-3 text-right">Total versé</th><th class="py-2.5 px-3 text-right">Patrimoine final</th><th class="py-2.5 px-3 text-right">dont liquidités</th><th class="py-2.5 px-3 text-right">Achats</th><th class="py-2.5 px-3 text-right">Prix moyen</th><th class="py-2.5 px-3 text-right">Écart vs chaque mois</th></tr></thead>
+        <tbody id="btBody" class="divide-y divide-slate-800/60"></tbody></table></div>
+      <p id="btNote" class="text-[11px] text-slate-400"></p>
     </section>
 
     <!-- ==================== BLOC 1 : COMPARATEUR HISTORIQUE + PERFORMANCES ==================== -->
@@ -848,7 +874,9 @@
       GLOBAL_WEALTH: 'pea_global_wealth_v1',
       GSHEET_URL: 'pea_gsheet_csv_url',
       HIST_URL: 'pea_hist_csv_url',
-      JOURNAL: 'pea_journal_v1'
+      JOURNAL: 'pea_journal_v1',
+      DAILY_URL: 'pea_daily_csv_url',
+      RADAR: 'pea_radar_prefs_v1'
     };
 
     let RISK_FREE_RATE = 0.025;
@@ -1002,15 +1030,19 @@ function toDates(cells){
 const HIST_NAMES = [...ETFS.map(e=>e.id),'SP500','NDX','GLD','SLV','EURUSD'];
 // Once d'or ou d'argent représentée par une part de GLD / SLV à une date donnée (les frais la réduisent chaque année)
 const ozPerShare = (date, launch, start, fee) => start*Math.pow(1-fee, Math.max(0,(new Date(date)-new Date(launch))/31557600000));
-function readHistory(rows){
+function readBlocks(rows, names){
   const out = {};
   rows.slice(0,3).forEach((head,h) => head.forEach((cell,c) => {
     const k = cell.trim().toUpperCase();
-    if(!HIST_NAMES.includes(k) || out[k]) return;
+    if(!names.includes(k) || out[k]) return;
     const body = rows.slice(h+1), dates = toDates(body.map(r=>r[c])), points = new Map();
     body.forEach((r,i) => { const v=parseNumber(r[c+1]); if(dates[i] && v) points.set(dates[i],v); });
     if(points.size) out[k] = [...points].sort((a,b)=>a[0].localeCompare(b[0]));
   }));
+  return out;
+}
+function readHistory(rows){
+  const out = readBlocks(rows, HIST_NAMES);
   if(out.GLD) out.GOLD = out.GLD.map(([d,v])=>[d, v/ozPerShare(d,'2004-11-18',0.1,0.004)]);
   if(out.SLV) out.SILVER = out.SLV.map(([d,v])=>[d, v/ozPerShare(d,'2006-04-28',1,0.005)]);
   return out;
@@ -1020,6 +1052,9 @@ const HIST = [...ETFS.map(e=>[e.id,'EPA:'+e.id]), ['SP500','INDEXSP:.INX'], ['ND
 const coursBlock = () => COURS.map(([n,t])=>`${n}\t=GOOGLEFINANCE("${t}")`).join('\n');
 const histBlock = () => HIST.map(([n])=>n+'\t').join('\t')+'\n'+
   HIST.map(([,t])=>`=GOOGLEFINANCE("${t}";"close";DATE(2000;1;1);TODAY();"WEEKLY")\t`).join('\t');
+// Onglet « Journalier » : clôtures quotidiennes sur ~3 ans (pour le plus haut sur 3 ans)
+const dailyBlock = () => ETFS.map(e=>e.id+'\t').join('\t')+'\n'+
+  ETFS.map(e=>`=GOOGLEFINANCE("EPA:${e.id}";"close";TODAY()-1150;TODAY();"DAILY")\t`).join('\t');
 async function copy(btn,text){
   try{ await navigator.clipboard.writeText(text); const old=btn.textContent; btn.textContent='Copié ✓'; setTimeout(()=>btn.textContent=old,2000); }
   catch(e){ prompt('Copie ce texte :',text); }
@@ -1162,9 +1197,11 @@ async function copy(btn,text){
       }
       migratePreviousVersion();
       loadJournal();
+      loadRadar();
 
       document.getElementById('gsheetUrlInput').value = localStorage.getItem(LS_KEYS.GSHEET_URL) || '';
       document.getElementById('histUrlInput').value = localStorage.getItem(LS_KEYS.HIST_URL) || '';
+      document.getElementById('dailyUrlInput').value = localStorage.getItem(LS_KEYS.DAILY_URL) || '';
       updateUndoButtonState();
     }
 
@@ -2990,6 +3027,7 @@ async function copy(btn,text){
     function saveAndTestGsheetUrl() {
       localStorage.setItem(LS_KEYS.GSHEET_URL, document.getElementById('gsheetUrlInput').value.trim());
       localStorage.setItem(LS_KEYS.HIST_URL, document.getElementById('histUrlInput').value.trim());
+      localStorage.setItem(LS_KEYS.DAILY_URL, document.getElementById('dailyUrlInput').value.trim());
       refreshMarketData();
     }
 
@@ -2997,6 +3035,7 @@ async function copy(btn,text){
       const diag = document.getElementById('gsheetDiagText');
       const coursUrl = document.getElementById('gsheetUrlInput').value.trim();
       const histUrl = document.getElementById('histUrlInput').value.trim();
+      const dailyUrl = document.getElementById('dailyUrlInput').value.trim();
       const lines = [];
       let problem = false;
       diag.textContent = 'Lecture du Google Sheet…';
@@ -3012,6 +3051,17 @@ async function copy(btn,text){
           if (missing.length) { problem = true; lines.push('⚠ Historique absent pour : ' + missing.join(', ')); }
         } catch (e) { problem = true; lines.push('⚠ Historique illisible : ' + e.message); }
       } else { problem = true; lines.push('⚠ Ajoute le lien de l\'onglet « Historique ».'); }
+
+      if (dailyUrl) {
+        try {
+          const d = readBlocks(await fetchCsv(dailyUrl), ETF_CONFIG.map((e) => e.id));
+          if (!Object.keys(d).length) throw new Error('aucune série reconnue');
+          DAILY = d;
+          const missing = ETF_CONFIG.map((e) => e.id).filter((k) => !d[k]);
+          lines.push('✓ Journalier lu : ' + Object.keys(d).join(', '));
+          if (missing.length) { problem = true; lines.push('⚠ Journalier absent pour : ' + missing.join(', ')); }
+        } catch (e) { problem = true; lines.push('⚠ Journalier illisible : ' + e.message); }
+      } else { lines.push("ℹ Onglet « Journalier » non configuré : le radar des creux est indisponible."); }
 
       if (coursUrl) {
         try {
@@ -3085,7 +3135,194 @@ async function copy(btn,text){
       renderMetalsSection();
     }
 
+    // =========================================================================
+    // RADAR DES CREUX (cours journaliers) & TEST SUR L'HISTORIQUE
+    // =========================================================================
+    let DAILY = {};
+    const RADAR = { thresholds: {}, btEtf: 'PSP5', btMonthly: 200, btYears: 0 };
+    const radarCharts = {};
+
+    function loadRadar() {
+      try {
+        const r = JSON.parse(localStorage.getItem(LS_KEYS.RADAR));
+        if (!r) return;
+        ETF_CONFIG.forEach((e) => { const v = parseFloat(r.thresholds && r.thresholds[e.id]); if (v > 0 && v < 100) RADAR.thresholds[e.id] = v; });
+        if (ETF_CONFIG.some((e) => e.id === r.btEtf)) RADAR.btEtf = r.btEtf;
+        if (parseFloat(r.btMonthly) > 0) RADAR.btMonthly = parseFloat(r.btMonthly);
+        if ([0, 3, 5, 10].includes(Number(r.btYears))) RADAR.btYears = Number(r.btYears);
+      } catch (e) {
+        console.warn('Lecture du radar ignorée:', e);
+      }
+    }
+    function saveRadar() {
+      try { localStorage.setItem(LS_KEYS.RADAR, JSON.stringify(RADAR)); } catch (e) { console.warn('Erreur sauvegarde radar:', e); }
+    }
+    const radarThreshold = (id) => RADAR.thresholds[id] ?? 10;
+    function shiftIso(iso, years = 0, months = 0) {
+      const d = new Date(`${iso}T00:00:00Z`);
+      d.setUTCFullYear(d.getUTCFullYear() + years);
+      d.setUTCMonth(d.getUTCMonth() + months);
+      return d.toISOString().slice(0, 10);
+    }
+
+    // Cours du jour, plus haut des 3 dernières années (le plus récent en cas d'égalité), repli, position sur 52 semaines
+    function computeRadar(series) {
+      if (!series || series.length < 2) return null;
+      const last = series[series.length - 1];
+      const cut3 = shiftIso(last[0], -3);
+      const win = series.filter((p) => p[0] >= cut3);
+      let peak = win[0];
+      win.forEach((p) => { if (p[1] >= peak[1]) peak = p; });
+      const year = series.filter((p) => p[0] >= shiftIso(last[0], -1));
+      const lo = Math.min(...year.map((p) => p[1]));
+      const hi = Math.max(...year.map((p) => p[1]));
+      return {
+        last, peak, year,
+        dd: (last[1] / peak[1] - 1) * 100,
+        days: isoDay(last[0]) - isoDay(peak[0]),
+        pos52: hi > lo ? ((last[1] - lo) / (hi - lo)) * 100 : NaN,
+        covered3y: isoDay(series[0][0]) <= isoDay(cut3) + 10,
+        from: series[0][0]
+      };
+    }
+
+    function initRadarControls() {
+      document.getElementById('btEtf').innerHTML = ETF_CONFIG.map((e) => `<option value="${e.id}">${e.ticker} · ${e.name}</option>`).join('');
+      document.getElementById('btEtf').value = RADAR.btEtf;
+      document.getElementById('btMonthly').value = RADAR.btMonthly;
+      document.getElementById('btYears').value = String(RADAR.btYears);
+    }
+    function onRadarThreshold(id, v) {
+      const x = parseFloat(v);
+      if (x > 0 && x < 100) RADAR.thresholds[id] = x;
+      else delete RADAR.thresholds[id];
+      saveRadar();
+      renderRadar();
+      renderBacktest();
+    }
+    function onBacktest() {
+      RADAR.btEtf = document.getElementById('btEtf').value;
+      RADAR.btMonthly = parseFloat(document.getElementById('btMonthly').value) > 0 ? parseFloat(document.getElementById('btMonthly').value) : 200;
+      RADAR.btYears = Number(document.getElementById('btYears').value);
+      document.getElementById('btMonthly').value = RADAR.btMonthly;
+      saveRadar();
+      renderBacktest();
+    }
+
+    function renderRadar() {
+      Object.keys(radarCharts).forEach((k) => { radarCharts[k].destroy(); delete radarCharts[k]; });
+      const body = document.getElementById('radarBody');
+      const note = document.getElementById('radarNote');
+      if (!ETF_CONFIG.some((e) => DAILY[e.id] && DAILY[e.id].length > 1)) {
+        body.innerHTML = '<tr><td colspan="9" class="py-4 px-3 text-slate-400">Pas encore de cours journaliers. En haut de page, ouvre « Google Sheets CSV », clique sur « Copier les formules Journalier », colle-les en A1 d\'un nouvel onglet « Journalier », publie cet onglet au format CSV et colle son lien.</td></tr>';
+        note.textContent = '';
+        return;
+      }
+      const zones = {
+        buy: ['Zone d\'achat', 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40', 'text-emerald-400'],
+        mid: ['Repli modéré', 'bg-amber-500/15 text-amber-300 border-amber-500/30', 'text-amber-300'],
+        near: ['Proche du pic', 'bg-slate-700/40 text-slate-300 border-slate-600', 'text-slate-300']
+      };
+      const inp = 'bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-white outline-none';
+      const short = [];
+      const sparks = [];
+      body.innerHTML = ETF_CONFIG.map((e) => {
+        const r = computeRadar(DAILY[e.id]);
+        const head = `<td class="py-3 px-3"><div class="font-bold" style="color:${e.color}">${e.ticker}</div><div class="text-[11px] text-slate-400">${e.name}</div></td>`;
+        if (!r) return `<tr>${head}<td colspan="8" class="px-3 text-slate-500">Pas de cours journalier pour cet ETF.</td></tr>`;
+        const thr = radarThreshold(e.id);
+        const repli = -r.dd;
+        const z = repli >= thr - 1e-9 ? zones.buy : repli >= thr / 2 ? zones.mid : zones.near;
+        if (!r.covered3y) short.push(`${e.ticker} (depuis le ${frDate(r.from)})`);
+        sparks.push([e.id, r]);
+        return `<tr>${head}
+          <td class="px-3 text-right"><div class="font-bold text-white">${fmtNum(r.last[1], 2)} €</div><div class="text-[11px] text-slate-400">clôture du ${frDate(r.last[0])}</div></td>
+          <td class="px-3 text-right"><div class="text-slate-200">${fmtNum(r.peak[1], 2)} €</div><div class="text-[11px] text-slate-400">le ${frDate(r.peak[0])}${r.covered3y ? '' : ' *'}</div></td>
+          <td class="px-3 text-right font-bold ${z[2]}">${r.dd > -0.005 ? '0,0 %' : fmtSignedPct(r.dd, 1)}</td>
+          <td class="px-3 text-right text-slate-300">${r.days} j</td>
+          <td class="px-3 text-right"><div class="ml-auto w-20 h-1.5 bg-slate-800 rounded"><div class="h-1.5 rounded bg-sky-400" style="width:${isNaN(r.pos52) ? 0 : r.pos52.toFixed(0)}%"></div></div><div class="text-[11px] text-slate-400 mt-0.5">${isNaN(r.pos52) ? '--' : fmtNum(r.pos52, 0) + ' %'}</div></td>
+          <td class="px-3 text-right"><input type="number" min="1" max="99" step="1" value="${thr}" onchange="onRadarThreshold('${e.id}', this.value)" class="w-16 text-right ${inp}"> %</td>
+          <td class="px-3"><span class="inline-block px-2.5 py-1 rounded-lg border text-[11px] font-semibold whitespace-nowrap ${z[1]}">${z[0]}</span></td>
+          <td class="px-3"><div class="relative w-36 h-10"><canvas id="spark${e.id}"></canvas></div></td></tr>`;
+      }).join('');
+      sparks.forEach(([id, r]) => {
+        const pts = r.year;
+        const peakInWindow = r.peak[0] >= pts[0][0];
+        radarCharts[id] = new Chart(document.getElementById(`spark${id}`), {
+          type: 'line',
+          data: { labels: pts.map((p) => p[0]), datasets: [
+            { data: pts.map((p) => p[1]), borderColor: '#38bdf8', borderWidth: 1.5, pointRadius: 0 },
+            ...(peakInWindow ? [{ data: pts.map(() => r.peak[1]), borderColor: '#fbbf24', borderDash: [3, 3], borderWidth: 1, pointRadius: 0 }] : [])
+          ] },
+          options: { responsive: true, maintainAspectRatio: false, animation: false, events: [], plugins: { legend: { display: false }, tooltip: { enabled: false } }, scales: { x: { display: false }, y: { display: false } } }
+        });
+      });
+      note.innerHTML = 'Repli = écart entre la dernière clôture et le plus haut des 3 dernières années. Zone d\'achat : repli au moins égal à ton seuil ; repli modéré : au moins la moitié du seuil. Courbe : 1 an, pointillé jaune = pic.'
+        + (short.length ? `<br>* Historique de moins de 3 ans pour ${short.join(', ')} : le « pic » est le plus haut disponible.` : '');
+    }
+
+    // Compare « 1 versement par mois » et « je mets l'argent de côté et j'investis quand le repli atteint un seuil ».
+    // Les liquidités non investies sont comptées à 0 %. Pas de frais. Le pic ne regarde que le passé (pas de triche).
+    function backtestStrategies(points, monthly, thresholds, opts = {}) {
+      const lookY = opts.lookbackYears ?? 3;
+      const first = points[0][0];
+      const startIso = [opts.startIso || first, shiftIso(first, 0, opts.warmupMonths ?? 6)].sort().at(-1);
+      const strat = [{ label: 'Chaque mois', thr: null }, ...thresholds.map((t) => ({ label: `Quand le repli ≥ ${fmtNum(t, 0)} %`, thr: t }))]
+        .map((x) => ({ ...x, shares: 0, cash: 0, spent: 0, buys: 0 }));
+      let lastMonth = '';
+      let months = 0;
+      let startUsed = null;
+      points.forEach(([d, p], i) => {
+        if (d < startIso) return;
+        const cut = shiftIso(d, -lookY);
+        let peak = 0;
+        for (let j = i; j >= 0 && points[j][0] >= cut; j--) if (points[j][1] > peak) peak = points[j][1];
+        const dd = p / peak - 1;
+        const contrib = d.slice(0, 7) !== lastMonth;
+        if (contrib) { lastMonth = d.slice(0, 7); months++; startUsed = startUsed || d; }
+        strat.forEach((x) => {
+          if (x.thr === null) { if (contrib) { x.shares += monthly / p; x.spent += monthly; x.buys++; } return; }
+          if (contrib) x.cash += monthly;
+          if (x.cash > 0 && dd <= -x.thr / 100 + 1e-9) { x.shares += x.cash / p; x.spent += x.cash; x.cash = 0; x.buys++; }
+        });
+      });
+      if (months < 2) return null;
+      const lastP = points[points.length - 1][1];
+      const reg = strat[0].shares * lastP;
+      return {
+        from: startUsed, to: points[points.length - 1][0], months, contributed: months * monthly,
+        rows: strat.map((x) => {
+          const value = x.shares * lastP + x.cash;
+          return { label: x.label, thr: x.thr, value, cash: x.cash, buys: x.buys, avg: x.shares > 0 ? x.spent / x.shares : NaN, diff: value - reg, diffPct: reg > 0 ? (value / reg - 1) * 100 : NaN };
+        })
+      };
+    }
+
+    function renderBacktest() {
+      const body = document.getElementById('btBody');
+      const note = document.getElementById('btNote');
+      const pts = HISTORY[RADAR.btEtf];
+      if (!pts || pts.length < 60) {
+        body.innerHTML = '';
+        note.textContent = "Historique hebdomadaire indisponible pour cet ETF (onglet « Historique » du Sheet).";
+        return;
+      }
+      const thrs = [...new Set([5, 10, 15, 20, radarThreshold(RADAR.btEtf)])].sort((a, b) => a - b);
+      const r = backtestStrategies(pts, RADAR.btMonthly, thrs, { startIso: RADAR.btYears ? shiftIso(todayIso(), -RADAR.btYears) : pts[0][0], warmupMonths: 6, lookbackYears: 3 });
+      if (!r) { body.innerHTML = ''; note.textContent = 'Période trop courte pour ce test.'; return; }
+      const eur = (v) => fmtMoney(v, 'EUR', 0);
+      body.innerHTML = r.rows.map((x, i) => `<tr class="${i === 0 ? 'bg-sky-500/10 font-semibold' : ''}">
+        <td class="py-2 px-3 text-left">${x.label}</td><td class="px-3 text-right">${eur(r.contributed)}</td><td class="px-3 text-right text-white">${eur(x.value)}</td>
+        <td class="px-3 text-right">${x.cash > 0.5 ? eur(x.cash) : '--'}</td><td class="px-3 text-right">${x.buys}</td><td class="px-3 text-right">${isNaN(x.avg) ? '--' : fmtNum(x.avg, 2) + ' €'}</td>
+        <td class="px-3 text-right ${i === 0 ? 'text-slate-500' : x.diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${i === 0 ? 'référence' : `${fmtSignedMoney(x.diff, 'EUR', 0)} (${fmtSignedPct(x.diffPct, 1)})`}</td></tr>`).join('');
+      const yrs = (isoDay(r.to) - isoDay(r.from)) / 365.25;
+      note.innerHTML = `Période testée : du ${frDate(r.from)} au ${frDate(r.to)} (${fmtNum(yrs, 1)} an${yrs >= 2 ? 's' : ''}, ${r.months} versements de ${eur(RADAR.btMonthly)}). Chaque mois, ton versement est mis de côté ; la stratégie « repli » l'investit dès que le repli par rapport au plus haut des 3 dernières années atteint le seuil, et les liquidités restantes sont comptées à 0 %. Sans frais, cours hebdomadaires, résultats passés : ils ne disent rien de l'avenir.`
+        + (yrs < 3 ? '<br><span class="text-amber-300">Historique de moins de 3 ans : résultat peu significatif.</span>' : '');
+    }
+
     function refreshAllPortfolioViews() {
+      renderRadar();
+      renderBacktest();
       renderTopCubes();
       renderMainChart();
       renderPerfRiskTable();
@@ -3108,6 +3345,7 @@ async function copy(btn,text){
 
       loadSavedState();
       initJournalForm();
+      initRadarControls();
       updateModelButtonsUI();
       initTimelineControls();
       initGlobalWealthInputs();
